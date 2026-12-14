@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- Fix false launch blocking from npm/standalone Codex CLI processes and Chromium renderer/GPU/utility/crashpad children.
+- Identify real desktop main processes from OWL/legacy desktop metadata, preserve current-user ownership and cross-RDP profile protection, and ignore isolated fixture/other-app profiles.
+- Show exact blocking PIDs, Windows sessions and executable paths. Add read-only `Diagnose-Processes.cmd`; never log full command lines or terminate processes automatically.
+- Add process-detection regressions and cover all seven CMD entry points.
+
 ## 0.3.0
 
 - Follow the latest signed installed Codex x64 build at launch; the official Store/installer remains responsible for downloading updates.

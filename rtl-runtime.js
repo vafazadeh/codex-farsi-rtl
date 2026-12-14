@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if(typeof document==='undefined') return;
-  const VERSION=globalThis.__codexFarsiRtl?.version || '0.3.0';
+  const VERSION=globalThis.__codexFarsiRtl?.version || '0.3.1';
   if(globalThis.__codexFarsiRtlRuntime?.version===VERSION) return;
   globalThis.__codexFarsiRtlRuntime?.dispose();
   const EDITOR='[data-lexical-editor="true"], [contenteditable="true"][role="textbox"], [contenteditable="plaintext-only"][role="textbox"], textarea';
@@ -33,7 +33,7 @@
     if(status) {
       const count=document.querySelectorAll('[data-codex-fa-block],[data-codex-fa-plain]').length;
       const fallbackCount=document.querySelectorAll('[data-codex-fa-fallback]').length;
-      const label=count?'RTL 0.3.0 ✓':fallbackCount?'RTL 0.3.0 F':'RTL 0.3.0 …';
+      const label=count?'RTL 0.3.1 ✓':fallbackCount?'RTL 0.3.1 F':'RTL 0.3.1 …';
       if(status.textContent!==label) status.textContent=label;
       status.title=count?`اصلاح نمایش فارسی فعال است؛ ${count} بند پردازش شده است.`:fallbackCount?'فقط اصلاح جهت نمایش فعال است؛ مسیر کامل رندر پیام شناسایی نشده است.':'موتور بارگذاری شده؛ هنوز پیام اصلاح‌شده‌ای پیدا نشده است.';
       status.style.color=count?'#96e6bf':'#f1cd7a';
@@ -86,7 +86,7 @@
     `;
     document.head.appendChild(style);
     const status=document.createElement('div');
-    status.id='codex-fa-status';status.textContent='RTL 0.3.0 …';
+    status.id='codex-fa-status';status.textContent='RTL 0.3.1 …';
     status.style.cssText='position:fixed;bottom:8px;left:8px;z-index:2147483000;font:11px/1.5 Segoe UI,sans-serif;background:#20242dee;color:#f1cd7a;border:1px solid #62708066;border-radius:5px;padding:2px 6px;direction:ltr;user-select:none;';
     document.body.appendChild(status);
     observer.observe(document.body,{subtree:true,childList:true,characterData:true});

@@ -1,4 +1,4 @@
-"""Windows x64 installer for the version-pinned, local Codex RTL 0.3.0 patch.
+"""Windows x64 installer for the version-pinned, local Codex RTL 0.3.1 patch.
 
 No downloads, account access, registry edits, or installed-app modifications.
 Builds a separate copy inside the extracted kit folder.
@@ -8,6 +8,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -68,20 +69,93 @@ def validate_owner(manifest, scope):
         raise ValueError('This copy belongs to a different Windows account, or was built with an older installer. Install this user-only kit in a fresh folder under your own login.')
 
 
-def running_own_apps(scope):
-    # Count only processes owned by this Windows SID, across this user's RDP
-    # sessions. Never inspect chat data or terminate any user's process.
-    script = '$sid=' + quote_ps(scope['sid']) + ';$session=' + str(int(scope['sessionId'])) + ';$mine=0;$unknown=0;'
+def desktop_identity(executable):
+    """Identify the Codex desktop by its app metadata, never its EXE name alone."""
+    root = Path(executable).parent
+    ini = root / 'resources/owl-app.ini'
+    try:
+        value = ini.read_text(encoding='utf-8-sig')
+    except FileNotFoundError:
+        value = None
+    if value is not None:
+        match = re.search(r'^\s*UserDataDirectoryName\s*=\s*(.*?)\s*$', value, re.M | re.I)
+        if not match:
+            return 'unknown'
+        return 'desktop' if match.group(1).casefold() == 'codex' else 'other'
+    # Older Electron desktop builds use an ASAR without owl-app.ini. An npm,
+    # standalone or VS Code CLI has neither desktop metadata file here.
+    archive = root / 'resources/app.asar'
+    if archive.is_file():
+        try:
+            package = json.loads(core.Asar(archive).read('package.json'))
+            names = [str(package.get(k, '')).casefold() for k in ['name', 'productName']]
+            return 'desktop' if any(n in {'codex', 'codex-desktop', '@openai/codex', '@openai/codex-desktop'} for n in names) else 'unknown'
+        except (OSError, ValueError, KeyError):
+            return 'unknown'
+    return 'other'
+
+
+def own_app_processes(scope):
+    # Read only identity/role information. Full command lines (which may contain
+    # private text) are never returned or logged. Other users are excluded first.
+    script = '$sid=' + quote_ps(scope['sid']) + ';$session=' + str(int(scope['sessionId'])) + ';$rows=@();'
     script += '$items=@(Get-CimInstance Win32_Process -Filter "Name=\'ChatGPT.exe\' OR Name=\'Codex.exe\'" -ErrorAction Stop);'
-    script += "foreach($item in $items){$owner=Invoke-CimMethod -InputObject $item -MethodName GetOwnerSid -ErrorAction SilentlyContinue;if(-not $owner -or $owner.ReturnValue -ne 0){if($item.SessionId -eq $session){$unknown++};continue};if($owner.Sid -ne $sid){continue};if($item.ExecutablePath -match '\\\\resources\\\\codex\\.exe$'){continue};$mine++};"
-    script += '[pscustomobject]@{running=$mine;unknownInSession=$unknown} | ConvertTo-Json -Compress'
+    script += "foreach($item in $items){$owner=Invoke-CimMethod -InputObject $item -MethodName GetOwnerSid -ErrorAction SilentlyContinue;$known=($null -ne $owner -and $owner.ReturnValue -eq 0);if($known){if($owner.Sid -ne $sid){continue}}elseif($item.SessionId -ne $session){continue};"
+    script += "$helper=([string]$item.CommandLine -match '(?i)(?:^|\\s)\"?--type(?:=|\\s)' -or [string]$item.CommandLine -match '(?i)(?:^|\\s)\"?--crashpad-handler(?:\\s|$)');"
+    script += '$rows += [pscustomobject]@{pid=[int]$item.ProcessId;sessionId=[int]$item.SessionId;path=[string]$item.ExecutablePath;name=[string]$item.Name;ownerKnown=$known;helper=$helper}};'
+    script += '[pscustomobject]@{processes=@($rows)} | ConvertTo-Json -Depth 4 -Compress'
     result = powershell(script)
     if result.returncode:
         raise ValueError('Could not check Codex processes for your Windows account. Nothing was started or stopped.')
-    value = json.loads(result.stdout)
-    if value['unknownInSession']:
-        raise ValueError('Could not verify the owner of a Codex process in your session. Nothing was started or stopped.')
-    return value['running']
+    rows = json.loads(result.stdout)['processes']
+    identities = {}
+    for row in rows:
+        path = row['path']
+        if row['helper']:
+            row.update(kind='helper', reason='Chromium child; not a desktop main process')
+        elif path and re.search(r'[\\/]resources[\\/]codex\.exe$', path, re.I):
+            row.update(kind='cli', reason='Bundled Codex command-line process')
+        else:
+            try:
+                if path not in identities:
+                    identities[path] = desktop_identity(path) if path else 'unknown'
+                identity = identities[path]
+            except (OSError, UnicodeError):
+                identity = 'unknown'
+            if identity == 'desktop' and row['ownerKnown']:
+                row.update(kind='desktop', reason='Your Codex desktop main process; it may be hidden or in another RDP session')
+            elif identity == 'unknown' or (identity == 'desktop' and not row['ownerKnown']):
+                row.update(kind='unknown', reason='Desktop identity or process owner could not be verified')
+            else:
+                row.update(kind='other', reason='CLI, another app, or an isolated diagnostic; not your Codex desktop')
+    return rows
+
+
+def process_details(rows):
+    return '\n'.join(f"PID {r['pid']} | Windows session {r['sessionId']} | {r['path'] or '(path unavailable)'}" for r in rows)
+
+
+def running_own_apps(scope):
+    rows = own_app_processes(scope)
+    unknown = [row for row in rows if row['kind'] == 'unknown']
+    if unknown:
+        raise ValueError('Could not verify a desktop-like process or its owner:\n' + process_details(unknown) + '\nRun Diagnose-Processes.cmd. Nothing was started or stopped.')
+    return sum(row['kind'] == 'desktop' for row in rows)
+
+
+def require_closed_desktop(scope):
+    rows = own_app_processes(scope)
+    blocking = [row for row in rows if row['kind'] in {'desktop', 'unknown'}]
+    if blocking:
+        raise ValueError('Codex desktop may still be running in the background or another RDP session:\n' + process_details(blocking) + '\nRun Diagnose-Processes.cmd for details. Nothing was stopped; CLI and Chromium helpers do not block launch.')
+
+
+def diagnose_processes(scope):
+    rows = own_app_processes(scope)
+    for row in rows:
+        print(f"[{row['kind']}] " + process_details([row]) + '\n  ' + row['reason'])
+    count = sum(row['kind'] in {'desktop', 'unknown'} for row in rows)
+    print(f'{count} blocking desktop/unknown process(es). This diagnostic does not stop any process.')
 
 
 def launch_environment(scope, runtime):
@@ -303,12 +377,11 @@ def install(source_details, runtime, no_shortcut=False, scope=None):
 def launch(scope=None):
     scope = scope or user_scope()
     manifest, runtime = verify(scope)
-    if running_own_apps(scope):
-        raise RuntimeError('Close ChatGPT/Codex in your own Windows account and retry. No process was stopped; other users may keep their apps open.')
+    require_closed_desktop(scope)
     env = launch_environment(scope, runtime)
     subprocess.Popen([str(APP / 'ChatGPT.exe'), '--disk-cache-dir=' + str(LOCAL / 'browser-cache')], cwd=str(APP), env=env,
         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    print('Started Codex RTL 0.3.0.')
+    print('Started Codex RTL 0.3.1.')
 
 
 def main():
@@ -316,7 +389,7 @@ def main():
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(encoding='utf-8', errors='backslashreplace')
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['check', 'install', 'launch', 'verify', 'update', 'rollback'])
+    parser.add_argument('action', choices=['check', 'install', 'launch', 'verify', 'update', 'rollback', 'processes'])
     parser.add_argument('--app-dir', type=Path)
     parser.add_argument('--runtime-dir', type=Path)
     parser.add_argument('--no-shortcut', action='store_true')

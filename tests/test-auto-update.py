@@ -7,6 +7,7 @@ import uuid
 from types import SimpleNamespace
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from auto_update import Manager, atomic_json, COPY_FILES
@@ -33,7 +34,7 @@ class Updates(unittest.TestCase):
         hashes={}
         for name in COPY_FILES:
             f=folder/'app'/name;f.parent.mkdir(exist_ok=True,parents=True);f.write_text(key);hashes[name]=self.p.core.sha(f)
-        atomic_json(folder/'manifest.json',{'state':'ready','key':key,'windowsUser':self.scope,'smoke':{'passed':True},'copyFilesSHA256':hashes})
+        atomic_json(folder/'manifest.json',{'state':'ready','key':key,'appVersion':'synthetic','windowsUser':self.scope,'smoke':{'passed':True},'copyFilesSHA256':hashes})
     def test_success_switches_and_retains_previous(self):
         self.assertEqual(self.m.update([]),self.new);self.assertEqual(self.m.state()['previous'],self.old);self.m.verify(self.old)
     def test_failed_build_keeps_active(self):
@@ -80,6 +81,22 @@ class Updates(unittest.TestCase):
         self.assertEqual(self.m.update([]),self.old)
     def test_atomic_pointer_no_pending_file(self):
         self.assertFalse(self.m.pointer.with_suffix('.json.pending').exists());self.assertEqual(self.m.state()['active'],self.old)
+    def prepare_launch(self):
+        self.p.packages=lambda:[];self.p.launch_environment=lambda *_:{}
+        self.m.update=lambda *_args,**_kwargs:self.old
+        return SimpleNamespace(action='launch',app_dir=None,runtime_dir=None,no_shortcut=True)
+    def test_launch_uses_new_desktop_guard(self):
+        args=self.prepare_launch();seen=[];self.p.require_closed_desktop=lambda scope:seen.append(scope)
+        with patch('auto_update.subprocess.Popen') as start:
+            self.m.main(args);start.assert_called_once()
+        self.assertEqual(seen,[self.scope])
+    def test_real_desktop_blocker_is_reported_before_start(self):
+        args=self.prepare_launch()
+        def blocked(_):raise ValueError('PID 101 | Windows session 8')
+        self.p.require_closed_desktop=blocked
+        with patch('auto_update.subprocess.Popen') as start:
+            with self.assertRaisesRegex(ValueError,'PID 101'):self.m.main(args)
+            start.assert_not_called()
 
 
 if __name__=='__main__':unittest.main()

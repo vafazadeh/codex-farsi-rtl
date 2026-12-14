@@ -8,7 +8,7 @@ python scripts/check.py
 python scripts/build-release.py
 ```
 
-Standalone checks cover 49 engine cases including 1,000 generated text-preservation samples, Windows user scope, all six CMD wrappers/Python discovery, 15 automatic-update state cases, and seven adaptive-contract/integrity cases. They use synthetic inputs and do not install or open Codex. GitHub Actions runs this app-free suite on Windows.
+Standalone checks cover 49 engine cases including 1,000 generated text-preservation samples, 29 Windows user/process-scope cases, all seven CMD wrappers/Python discovery, 17 automatic-update/launch cases, and seven adaptive-contract/integrity cases. They use synthetic inputs and do not install or open Codex. GitHub Actions runs this app-free suite on Windows.
 
 ## Native rendering and installation
 

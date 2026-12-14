@@ -113,7 +113,7 @@ class Manager:
         self.p.core.verify_original(root,baseline)
         if {name:self.p.core.sha(self.kit/name) for name in SOURCE_FILES}!=fingerprint:
             raise ValueError('Patch source changed during the build. Candidate was not activated.')
-        manifest={'state':'ready','key':key,'appVersion':version,'patchVersion':'0.3.0','source':str(root),
+        manifest={'state':'ready','key':key,'appVersion':version,'patchVersion':'0.3.1','source':str(root),
             'windowsUser':{'sid':self.scope['sid'],'profile':self.scope['profile']},'runtime':runtime,
             'originalSHA256':baseline,'patchFilesSHA256':fingerprint,'copyFilesSHA256':{name:self.p.core.sha(app/name) for name in COPY_FILES},
             'smoke':smoke,'layout':meta,'integrityEnforced':True,'copyVendorSignatureValid':False}
@@ -158,6 +158,7 @@ class Manager:
 
     def main(self,args):
         with self.lock():
+            if args.action=='processes':self.p.diagnose_processes(self.scope);return
             if args.action=='rollback':self.rollback();return
             if args.action=='verify':
                 m,_=self.verify(self.state()['active']);print('Verified Codex '+m['appVersion']);return
@@ -169,7 +170,7 @@ class Manager:
             if args.action=='install' and not args.no_shortcut:self.shortcut(key)
             if args.action=='launch':
                 manifest,app=self.verify(key)
-                if self.p.running_own_apps(self.scope):raise ValueError('Close Codex in your own Windows account and reopen the shortcut. No process was stopped.')
+                self.p.require_closed_desktop(self.scope)
                 runtime=self.p.find_runtime(items,args.runtime_dir);env=self.p.launch_environment(self.scope,runtime)
                 subprocess.Popen([str(app/'ChatGPT.exe'),'--disk-cache-dir='+str(self.local/'browser-cache')],cwd=str(app),env=env,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                 print('Started verified Codex '+manifest['appVersion'])

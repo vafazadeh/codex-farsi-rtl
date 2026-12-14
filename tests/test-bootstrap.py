@@ -13,7 +13,7 @@ import unittest
 KIT = Path(__file__).resolve().parents[1]
 PS = str(Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe')
 CMD = str(Path(os.environ['SystemRoot']) / 'System32/cmd.exe')
-NAMES = {'Check-Version.cmd': 'check', 'Install-RTL.cmd': 'install', 'Start-RTL.cmd': 'launch', 'Verify-RTL.cmd': 'verify', 'Update-RTL.cmd': 'update', 'Rollback-RTL.cmd': 'rollback'}
+NAMES = {'Check-Version.cmd': 'check', 'Install-RTL.cmd': 'install', 'Start-RTL.cmd': 'launch', 'Verify-RTL.cmd': 'verify', 'Update-RTL.cmd': 'update', 'Rollback-RTL.cmd': 'rollback', 'Diagnose-Processes.cmd': 'processes'}
 RESULTS = []
 
 
@@ -87,7 +87,7 @@ class BootstrapTests(unittest.TestCase):
     def test_missing_bundled_python_falls_back(self):
         self.scenario('Missing bundled Python falls back to an installed Python', [sys.executable], package_root=self.fixture / 'not-installed-runtime')
 
-    def test_all_six_shipped_cmd_files_execute_fixture_only(self):
+    def test_all_seven_shipped_cmd_files_execute_fixture_only(self):
         # Real machine discovery plus actual batch-file execution. portable.py is
         # our synthetic probe, so even Install/Start cannot affect a real app.
         for name, action in NAMES.items():
