@@ -113,7 +113,7 @@ class Manager:
         self.p.core.verify_original(root,baseline)
         if {name:self.p.core.sha(self.kit/name) for name in SOURCE_FILES}!=fingerprint:
             raise ValueError('Patch source changed during the build. Candidate was not activated.')
-        manifest={'state':'ready','key':key,'appVersion':version,'patchVersion':'0.3.1','source':str(root),
+        manifest={'state':'ready','key':key,'appVersion':version,'patchVersion':'0.3.2','source':str(root),
             'windowsUser':{'sid':self.scope['sid'],'profile':self.scope['profile']},'runtime':runtime,
             'originalSHA256':baseline,'patchFilesSHA256':fingerprint,'copyFilesSHA256':{name:self.p.core.sha(app/name) for name in COPY_FILES},
             'smoke':smoke,'layout':meta,'integrityEnforced':True,'copyVendorSignatureValid':False}

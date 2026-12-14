@@ -8,7 +8,7 @@ python scripts/check.py
 python scripts/build-release.py
 ```
 
-Standalone checks cover 49 engine cases including 1,000 generated text-preservation samples, 29 Windows user/process-scope cases, all seven CMD wrappers/Python discovery, 17 automatic-update/launch cases, and seven adaptive-contract/integrity cases. They use synthetic inputs and do not install or open Codex. GitHub Actions runs this app-free suite on Windows.
+Standalone checks cover 58 engine cases including 1,000 generated text-preservation samples, 29 Windows user/process-scope cases, all seven CMD wrappers/Python discovery, 17 automatic-update/launch cases, seven adaptive-contract/integrity cases, and ten release-state cases. They use synthetic inputs and do not install/open Codex or access GitHub. GitHub Actions runs this app-free suite on Windows.
 
 ## Native rendering and installation
 
@@ -37,3 +37,5 @@ Passing fixtures do not establish all-feature or future-build compatibility. Rev
 `source-files.json` is the complete release allowlist. Add intentional new files there. The audit rejects undeclared Git candidates, binaries, local manifests, extracted vendor fixtures, machine-specific paths/SIDs and common token patterns. ZIPs contain only that list; a SHA-256 file is emitted separately. Do not publish `local/`, app binaries/archives, profiles, credentials, logs or private screenshots. MIT does not relicense vendor code.
 
 Use LF for source/docs and CRLF for CMD files. Keep the cloned folder in place. `git pull` followed by launch builds a new source generation when needed, while retaining older verified copies.
+
+For a release, update `compatibility.json` and the runtime version markers, add a matching `CHANGELOG.md` section, then commit and `git push`. The default-branch workflow tests the source before its separate publishing job builds and uploads the ZIP and SHA-256 file with `gh`. Existing releases are skipped; a mismatched existing tag is rejected. Publication errors fail the workflow rather than silently replacing assets. Forks and pull requests do not receive release permission. Local release tests use a fake CLI runner and perform no network writes.

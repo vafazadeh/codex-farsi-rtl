@@ -1,12 +1,13 @@
-/* Codex Farsi RTL 0.3.1 — local presentation only, no network or storage. */
+/* Codex Farsi RTL 0.3.2 — local presentation only, no network or storage. */
 (function (host) {
   'use strict';
-  const VERSION = '0.3.1';
+  const VERSION = '0.3.2';
   if(host.__codexFarsiRtl?.version===VERSION) return;
   const stats={hastCalls:0,propsCalls:0,tokenCalls:0};
   const RTL_LETTER = /(?=\p{Letter})[\p{Script=Arabic}\p{Script=Hebrew}]/u;
   const LTR_LETTER = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u;
   const NUMBER = /\p{Number}/u;
+  const RTL_PUNCTUATION = /[،؛؟]/u;
   const BLOCKS = new Set(['p','li','h1','h2','h3','h4','h5','h6','blockquote','td','th','dt','dd','figcaption','summary']);
   const BLOCK_LEVEL = new Set([...BLOCKS,'pre','ul','ol','table','thead','tbody','tr','div','section','article','hr','figure']);
   const INLINE = new Set(['a','strong','em','del','s','span','small','sub','sup','mark','abbr','cite','q']);
@@ -29,7 +30,7 @@
   }
   function direction(value) {
     value = String(value ?? '');
-    if (!RTL_LETTER.test(value)) return 'ltr';
+    if (!RTL_LETTER.test(value)) return RTL_PUNCTUATION.test(value) ? 'rtl' : 'ltr';
     // The preferred prose language is Persian. An English-leading technical
     // name does not change that. A full English sentence with one quoted RTL
     // word stays LTR. Explicit lang/dir on an AST block always takes priority.
@@ -77,6 +78,10 @@
       const kind = RTL_LETTER.test(c) ? 'rtl' : 'ltr';
       let j = i+1;
       while(j<points.length && !/[\r\n]/.test(points[j])) {
+        // Persian prose punctuation separates technical names. Keeping e.g.
+        // "QtyLUT، Gross" inside one LTR island reverses the intended list.
+        // Arabic numeric decimal/thousands marks are deliberately excluded.
+        if(kind==='ltr' && RTL_PUNCTUATION.test(points[j])) break;
         if(significant(points[j]) && (RTL_LETTER.test(points[j]) ? 'rtl' : 'ltr') !== kind) break;
         j++;
       }
@@ -102,7 +107,7 @@
         || [].concat(node.properties?.className || []).includes('katex-display')) return 'block';
     if (protectedNode(node) || node.tagName === 'bdi') return (node.properties || {}).dir === 'rtl' ? 'rtl' : 'ltr';
     const value = text(node);
-    if (RTL_LETTER.test(value)) return 'rtl';
+    if (RTL_LETTER.test(value) || RTL_PUNCTUATION.test(value)) return 'rtl';
     if ([...value].some(c => LTR_LETTER.test(c) || NUMBER.test(c))) return 'ltr';
     return SPACE.test(value) ? 'space' : 'neutral';
   }
@@ -124,7 +129,7 @@
       let j=i+1,last=i;
       while(j<atoms.length) {
         if(atoms[j].kind===a.kind) { last=j; j++; continue; }
-        if(['neutral','space'].includes(atoms[j].kind) && !/[\r\n]/.test(text(atoms[j].node))) { j++; continue; }
+        if(['neutral','space'].includes(atoms[j].kind) && !/[\r\n،؛؟]/.test(text(atoms[j].node))) { j++; continue; }
         break;
       }
       const group=atoms.slice(i,last+1).map(x=>x.node);

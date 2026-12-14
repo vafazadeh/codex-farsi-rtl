@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2
+
+- Keep Persian commas, semicolons and question marks outside Latin text islands, preserving technical-name order across plain and formatted prose. Preserve Arabic numeric separators and logical source text.
+- Verify punctuation positions and spacing with all four native token renderers at regular and narrow widths.
+- Make the primary README English, retain Persian documentation, and document clone/pull installation and Git-based publishing.
+- Add default-branch CI publication of audited source ZIPs and SHA-256 files after successful checks. Published releases and existing tag targets are never overwritten.
+- Remove obsolete fixture-only files left by manual browser uploads and prepare a normal fast-forward Git publishing path.
+
 ## 0.3.1
 
 - Fix false launch blocking from npm/standalone Codex CLI processes and Chromium renderer/GPU/utility/crashpad children.

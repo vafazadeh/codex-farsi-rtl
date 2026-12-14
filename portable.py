@@ -1,4 +1,4 @@
-"""Windows x64 installer for the version-pinned, local Codex RTL 0.3.1 patch.
+"""Windows x64 installer for the version-pinned, local Codex RTL 0.3.2 patch.
 
 No downloads, account access, registry edits, or installed-app modifications.
 Builds a separate copy inside the extracted kit folder.
@@ -381,7 +381,7 @@ def launch(scope=None):
     env = launch_environment(scope, runtime)
     subprocess.Popen([str(APP / 'ChatGPT.exe'), '--disk-cache-dir=' + str(LOCAL / 'browser-cache')], cwd=str(APP), env=env,
         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    print('Started Codex RTL 0.3.1.')
+    print('Started Codex RTL 0.3.2.')
 
 
 def main():

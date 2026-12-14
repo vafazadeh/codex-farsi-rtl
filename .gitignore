@@ -1,0 +1,26 @@
+# Locally built app, extracted third-party fixtures, profiles and caches
+/local/
+/work/
+/dist/
+/.codex/
+/resources/
+/build-manifest*.json
+/*-report.json
+/verification-summary.json
+/preview-*.png
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+*.log
+*.exe
+*.dll
+*.asar
+*.pak
+*.pdb
+*.dmp
+*.lnk
+*.zip
+.env
+.env.*
+auth.json

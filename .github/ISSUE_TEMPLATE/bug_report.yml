@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a rendering or installer problem without posting private chats.
+body:
+  - type: input
+    id: patch
+    attributes:
+      label: Patch version
+      placeholder: 0.3.2
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Codex package version and Windows architecture
+      placeholder: 26.1209.5187.0 / Windows x64
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and a synthetic example
+      description: Use invented text or a minimal Mermaid snippet. Remove account data, paths, Windows SIDs and tokens from logs.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

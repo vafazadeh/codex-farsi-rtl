@@ -46,6 +46,25 @@ try {
   }
  }
  assert('Native token hook executed',__codexFarsiRtl.stats.tokenCalls>0);
+ const sentence='اصلاحش کردم. برای کالای بورس، QtyLUT و Gross هر دو از یک بازهٔ بازپخش و با احتساب مگاب می‌آیند.';
+ const probes=[];
+ function characterBox(root,index){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){if(index<node.length){const range=document.createRange();range.setStart(node,index);range.setEnd(node,index+1);const b=range.getBoundingClientRect();return{x:b.x,right:b.right,width:b.width,y:b.y}}index-=node.length}throw Error('Missing character')}
+ const punctuationCases=[sentence,sentence.replace('QtyLUT و Gross','**QtyLUT** و **Gross**'),'برای بورس، **QtyLUT**، **Gross** هر دو معتبرند.','برای بورس QtyLUT، Gross هر دو معتبرند.','برای بورس **QtyLUT، Gross** هر دو معتبرند.'];
+ for(const [renderer,record]of records.entries())for(const width of [1000,350])for(const source of punctuationCases){
+  const el=document.getElementById('after');el.style.width=width+'px';
+  await render('after',markdown('patched',record)(source));const text=el.textContent,commas=[];
+  assert(`Punctuation renderer ${renderer} width ${width} logical text`,text===source.replaceAll('**',''));
+  for(let n=0;n<text.length;n++)if(text[n]==='،'){
+   const before=characterBox(el,n-1),comma=characterBox(el,n),after=characterBox(el,n+1);
+   assert(`Punctuation renderer ${renderer} width ${width} comma follows preceding word`,Math.abs(before.y-comma.y)<2&&comma.right<=before.x+1);
+   if(after.width>0&&Math.abs(after.y-comma.y)<2)assert(`Punctuation renderer ${renderer} width ${width} space follows comma`,after.right<=comma.x+1);
+   commas.push({index:n,before,comma,after});
+  }
+  const latin1=characterBox(el,text.indexOf('QtyLUT')),latin2=characterBox(el,text.indexOf('Gross'));
+  assert(`Punctuation renderer ${renderer} width ${width} name order`,Math.abs(latin1.y-latin2.y)<2?latin1.x>latin2.x:latin1.y<latin2.y);
+  probes.push({renderer,width,text,commas});
+ }
+ document.getElementById('after').style.width='';
  for(const kind of ['renderprop','consumer','memo','fragment','single']){
   let clicked=0,ref=null;const button=React.createElement('button',{onClick:()=>clicked++,ref:n=>ref=n},'Copy API فارسی');let input;
   if(kind==='renderprop'){function Render({children}){return children()}input=React.createElement(Render,null,()=>button)}
@@ -74,5 +93,5 @@ try {
  assert('Mixed Persian SSH diagram direction',label&&getComputedStyle(label).direction==='rtl');
  assert('Persian diagram glyph order',label.getExtentOfChar(0).x>label.getExtentOfChar(label.textContent.indexOf('کلید')).x);
  const latin=label.textContent.indexOf('SSH');assert('SSH diagram glyph order',label.getExtentOfChar(latin).x<label.getExtentOfChar(latin+2).x);
- window.smokeResult={passed:true,react:React.version,rtlVersion:__codexFarsiRtl.version,checks,rendererVariants:records.length};
+ window.smokeResult={passed:true,react:React.version,rtlVersion:__codexFarsiRtl.version,checks,rendererVariants:records.length,punctuationProbe:probes};
 }catch(error){window.smokeResult={passed:false,error:String(error.stack||error)}}

@@ -1,51 +1,33 @@
-<div dir="rtl">
+# Codex Farsi RTL
 
-# Codex Farsi RTL 0.3.1
+[![Test and release](https://github.com/vafazadeh/codex-farsi-rtl/actions/workflows/checks.yml/badge.svg)](https://github.com/vafazadeh/codex-farsi-rtl/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-پچ غیررسمی برای فارسی، انگلیسی، ریاضی و نمودارهای Mermaid در Codex ویندوز x64، با دنبال‌کردن خودکار نسخهٔ رسمیِ نصب‌شده.
+A community patch for mixed Persian and English text in the Codex desktop app on Windows. It builds and tests a separate copy of your installed app, leaving the official installation and chat data in place.
 
-## نصب و استفاده
+[فارسی](docs/README.fa.md) · [Releases](https://github.com/vafazadeh/codex-farsi-rtl/releases) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-Codex رسمی را نصب و یک بار باز کنید تا runtime همراهش آماده شود. این پوشه را داخل پروفایل شخصی ویندوز نگه دارید و `Install-RTL.cmd` را اجرا کنید. نصب‌کننده یک کپی جدا می‌سازد، آزمون مخفی رندر را با پروفایل جدا اجرا می‌کند و پس از موفقیت، میان‌بر **Codex RTL** می‌سازد. Python 3.11+ لازم است؛ نسخهٔ همراه Codex خودکار پیدا می‌شود.
+## Features
 
-سپس Codex حساب خودتان را با Quit/Exit کاملاً ببندید و از میان‌بر استفاده کنید. پوشه را جابه‌جا یا حذف نکنید. اگر میان‌بر قدیمی به پوشهٔ دیگری اشاره می‌کند، ابتدا آن را تغییر نام دهید؛ نصب‌کننده میان‌بر نامرتبط را جایگزین نمی‌کند.
+- Paragraph direction and isolated English phrases in Persian prose.
+- Persian commas, semicolons and question marks between technical names, including formatted text.
+- Code, MathML, tables and Mermaid labels with preserved logical text.
+- Per-user installation and Windows/RDP process checks that distinguish the desktop app from the Codex CLI and Chromium helpers.
+- Automatic rebuilding for compatible **installed** Codex updates, with isolated rendering tests before activation and a previous generation for rollback.
 
-## به‌روزرسانی خودکار
+## Requirements
 
-هر بار اجرای `Start-RTL.cmd` یا میان‌بر، جدیدترین **نسخهٔ نصب‌شده برای همان کاربر ویندوز** بررسی می‌شود. در صورت تغییر نسخه یا سورس پچ:
+- Windows x64 and an official Codex installation.
+- The Codex primary runtime: open the official app once and let its components install.
+- Python 3.11 or newer. The launchers prefer Codex's bundled Python when available.
+- A private folder inside your Windows user profile and space for full app copies.
+- Git for clone/pull installation. Administrator access is not required.
 
-1. امضای رسمی OpenAI، معماری x64، ارجاع‌های یکپارچگی و هش ماژول‌ها بررسی می‌شوند.
-2. ساختار رندرکننده تشخیص داده می‌شود و کپی جدید در `local/versions/` ساخته می‌شود.
-3. صحت آرشیوها و جاوااسکریپت و رندر واقعیِ متن ترکیبی، کد، جدول، چک‌باکس، فرزندان React، MathML، ویرایشگر و SVG آزمایش می‌شوند.
-4. فقط کپی موفق فعال می‌شود. نسل قبلی باقی می‌ماند. اگر ساختار ناشناخته یا آزمون ناموفق باشد، همان کپی سالم قبلی اجرا می‌شود و علت در پنجرهٔ اجرا نمایش داده می‌شود.
+The latest locally validated Codex package is `26.1209.5187.0` (internal build `26.1209.41427`, React `19.2.8`). Unknown future layouts are rejected; support for every future version is not guaranteed.
 
-**دانلود و نصب آپدیت رسمی همچنان با Microsoft Store یا نصب‌کنندهٔ رسمی است.** به‌روزرسانی خودکار Store را روشن نگه دارید. این پچ نسخه‌های اینترنتی را دانلود نمی‌کند، اپ باز را نمی‌بندد و اجرای فعلی شما را وسط کار تعویض نمی‌کند. نخستین اجرا بعد از آپدیت زمان بیشتری می‌برد و برای هر نسل، فضای یک کپی کامل لازم است. نسل‌ها خودکار حذف نمی‌شوند.
+## Installation
 
-این قابلیت تضمین سازگاری با همهٔ بازنویسی‌های آیندهٔ Codex نیست. اگر قراردادهای رندر تغییر کنند، اصلاح سورس پچ لازم می‌شود. جدیدترین بیلد بررسی‌شده: بستهٔ `26.1209.5187.0`، نسخهٔ داخلی `26.1209.41427` و React `19.2.8`.
-
-| فرمان | کاربرد |
-|---|---|
-| `Check-Version.cmd` | نمایش نسخهٔ رسمی نصب‌شده و نسل فعال |
-| `Install-RTL.cmd` | ساخت/ارتقا، آزمون و ساخت میان‌بر |
-| `Start-RTL.cmd` | بررسی خودکار ارتقا و اجرای کپی سالم |
-| `Verify-RTL.cmd` | بررسی هش‌ها و مالک نسل فعال |
-| `Update-RTL.cmd` | تلاش مجدد برای آپدیتی که قبلاً رد شده؛ خطا را صریح برمی‌گرداند |
-| `Rollback-RTL.cmd` | برگشت به نسل قبلی و جلوگیری از اعمال مجدد همان نسل؛ اپ باز را نمی‌بندد |
-| `Diagnose-Processes.cmd` | نمایش PID، نشست ویندوز و مسیر فرایندهای همین حساب؛ چیزی را نمی‌بندد |
-
-پس از rollback، آپدیت جدیدتر همچنان خودکار بررسی می‌شود. برای امتحان دوبارهٔ همان نسل ردشده، `Update-RTL.cmd` را اجرا کنید. اولین نصب نسل قبلی ندارد؛ کپی قدیمی 0.2.3، اگر دارید، مستقل باقی می‌ماند.
-
-## رفع پیام «Codex را ببند» در RDP
-
-نسخهٔ 0.3.1، Codex خط فرمانِ نصب‌شده با npm/به‌صورت مستقل و فرایندهای کمکی Chromium را از برنامهٔ دسکتاپ تشخیص می‌دهد. شناسایی برنامه با فرادادهٔ نصب انجام می‌شود؛ نام `codex.exe` به‌تنهایی دلیل بازبودن دسکتاپ نیست. حساب‌های دیگر کنار گذاشته می‌شوند. فرایند اصلیِ همان حساب در نشست RDP دیگری همچنان مانع اجرای هم‌زمان می‌شود، چون می‌تواند همان پروفایل را در اختیار داشته باشد.
-
-برای ارتقا از 0.3.0، **محتویات داخل پوشهٔ ZIP جدید** را روی فایل‌های پوشهٔ نصبِ فعلی کپی کنید و جایگزینی فایل‌ها را بپذیرید؛ پوشهٔ `local` را نگه دارید. سپس از همان میان‌بر قبلی اجرا کنید. نصب‌کننده نسل جدید را می‌سازد و آزمایش می‌کند. لازم نیست میان‌بر یا چت‌ها را حذف کنید.
-
-اگر باز هم پیام ماند، `Diagnose-Processes.cmd` را اجرا کنید. خطا و ابزار تشخیص، PID و شمارهٔ نشست و مسیر را نشان می‌دهند. حالت `desktop` یعنی فرایند اصلی هنوز وجود دارد، حتی اگر پنجرهٔ آن دیده نشود؛ حالت `unknown` یعنی اطلاعات کافی برای تشخیص امن در دسترس نیست. این ابزار هیچ فرایندی را نمی‌بندد و خط فرمان کامل یا متن چت‌ها را نمایش نمی‌دهد.
-
-## نصب از GitHub
-
-<div dir="ltr">
+Run PowerShell as your own Windows/RDP user:
 
 ```powershell
 Set-Location (Join-Path $env:USERPROFILE 'Documents')
@@ -54,16 +36,76 @@ Set-Location codex-farsi-rtl
 .\Install-RTL.cmd
 ```
 
-</div>
+After installation succeeds, quit the desktop app fully and open **Codex RTL** from your desktop or run `Start-RTL.cmd`.
 
-برای ارتقای سورس پچ، وقتی نصب یا ارتقا در جریان نیست، `git pull` کنید و میان‌بر را دوباره اجرا کنید. نسل‌های ساخته‌شده با هش فایل‌های خودشان بررسی می‌شوند؛ تغییر سورس مخزن اجرای نسل سالم قبلی را متوقف نمی‌کند. شکست نسخهٔ جدید به آن نسل سرایت نمی‌کند.
+Keep the cloned folder in place: the shortcut depends on it. If an older `Codex RTL` shortcut points to another folder, rename that shortcut before installing. Each Windows user must install under their own profile.
 
-## حریم کاربر و نصب اصلی
+Alternatively, extract a [source release](https://github.com/vafazadeh/codex-farsi-rtl/releases) under your profile and run `Install-RTL.cmd`. No Codex binaries, runtime, account or chats are included in source releases.
 
-هر کاربر ویندوز/RDP باید داخل پروفایل خودش نصب کند. مالک کپی با SID و پروفایل بررسی می‌شود و مسیر دادهٔ بیرون از پروفایل پذیرفته نمی‌شود. ورود و چت‌های موجود همان کاربر استفاده می‌شوند؛ مخزن و ZIP هیچ حساب، چت، توکن یا فایل اجرایی Codex ندارند. حساب مشترک OpenAI چت‌ها را بین افراد جدا نمی‌کند.
+## Updating
 
-نصب رسمی و پروفایل چت دست‌نخورده می‌مانند. در کپی، دو آرشیو و هش مورد انتظارشان هماهنگ می‌شوند؛ یکپارچگی ASAR فعال است. **امضای Authenticode روی فایل اجراییِ تغییریافتهٔ کپی معتبر نمی‌ماند.** مجوز MIT فقط برای سورس پچ است و شامل Codex و کتابخانه‌های آن نیست. پروژه وابسته یا مورد تأیید OpenAI نیست.
+There are two update paths:
 
-آزمون مخفی، راه‌انداز اصلی اپ و ورود حساب را اجرا نمی‌کند؛ ارتباطش به loopback محدود است. گذر آزمون معادل بررسی همهٔ قابلیت‌های اپ یا تضمین بیلدهای آینده نیست.
+| Component | How it updates |
+| --- | --- |
+| Official Codex app | Microsoft Store or the official installer. Keep Store automatic updates enabled. |
+| This patch | Run the commands below in your clone. |
 
-</div>
+```powershell
+git pull --ff-only
+.\Start-RTL.cmd
+```
+
+At launch, the patch finds the newest official app installed for your Windows user. It validates the OpenAI signature, archive integrity and supported renderer contracts, then builds and tests a new generation if needed. A failing candidate leaves the previous verified generation active. An update does not close your running app.
+
+The first launch after an update takes longer. Generations and interrupted stages remain in ignored `local/`; they are not automatically deleted. Older completed generations verify their own files independently of edited patch source.
+
+For an existing ZIP installation, copy the files **inside** a new source release over the existing kit and preserve `local/`. To switch permanently to Git updates, clone once into a stable private folder and install from that clone.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `Install-RTL.cmd` | Build/test the current version and create the desktop shortcut. |
+| `Start-RTL.cmd` | Check for a compatible installed update and launch the verified copy. |
+| `Check-Version.cmd` | Show the installed official version and active generation. |
+| `Verify-RTL.cmd` | Verify ownership and active-generation file hashes. |
+| `Update-RTL.cmd` | Explicitly retry an update that was rejected or held. |
+| `Rollback-RTL.cmd` | Activate the previous generation and hold the rejected one. |
+| `Diagnose-Processes.cmd` | Show this user's relevant process PIDs, sessions and paths without stopping them. |
+
+After rollback, newer generations remain eligible for automatic updates. `Update-RTL.cmd` retries the held generation. The first automatic installation has no previous generation.
+
+## Troubleshooting
+
+**The launcher says Codex is running.** Run `Diagnose-Processes.cmd`. CLI processes and Chromium children do not block launch. A desktop main process can remain in the background or in another RDP session under your same Windows account. The error identifies its PID, session and path; no process is terminated automatically. Another Windows user's processes are excluded.
+
+**An official update is unsupported.** Keep using the previous verified generation and report the package version with a minimal synthetic example. Changing a version string does not establish compatibility.
+
+**A rendering issue remains.** Include a copyable sentence or minimal Markdown/Mermaid example and a screenshot. Formatting, punctuation and spaces matter. Remove personal data before filing an [issue](https://github.com/vafazadeh/codex-farsi-rtl/issues).
+
+## Development and publishing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for standalone tests, native fixtures and independent archive verification.
+
+Publishing uses Git, not browser uploads. Prepare the version and changelog, then commit and push:
+
+```powershell
+git add -A
+git commit -m "Release 0.3.2"
+git push
+```
+
+On a push to the repository's default branch, GitHub Actions runs the checks, audits and builds the source ZIP, then creates the version tag and GitHub Release with a SHA-256 file. Only the release job receives `contents: write`; pull requests cannot publish. It uses the repository's `GITHUB_TOKEN`, with no personal token required.
+
+`compatibility.json` defines the release version. Keep runtime version markers consistent and add a matching changelog entry. Existing releases are never replaced: publishing another source revision requires a new version. GitHub Actions must be enabled and permitted to create releases in the repository. This automation is first exercised remotely when the workflow is pushed.
+
+## Scope and license
+
+This is an unofficial project, not affiliated with or endorsed by OpenAI. Official downloads remain the responsibility of Microsoft Store/the official installer.
+
+The original installation is not modified. ASAR integrity remains enabled in the patched copy, but changing its expected archive hashes invalidates that copy's vendor Authenticode signature. The hidden native test uses a separate profile and loopback fixtures, without loading production app startup, account or IPC. Passing fixtures does not establish compatibility with every app feature or future build.
+
+The patch reuses the existing login and chats for the current Windows user. A shared OpenAI account does not separate people's chats. Do not publish `local/`, app binaries, profiles or logs.
+
+The patch source is licensed under [MIT](LICENSE). That license does not cover Codex, its runtime or bundled third-party libraries.

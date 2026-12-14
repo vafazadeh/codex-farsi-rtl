@@ -103,6 +103,25 @@ test('درصد و علامت منفی همراه عدد می‌مانند',()=>{
  assert(bdis(r).some(n=>rtl.text(n)==='-23.5'));
  assert(bdis(r).some(n=>rtl.text(n)==='20%'));
 });
+for(const mark of ['،','؛','؟'])for(const formatted of [false,true])test('Persian punctuation separates Latin names '+mark+' '+formatted,()=>{
+ const children=formatted?['برای بورس ',e('strong',['QtyLUT']),mark+' ',e('strong',['Gross']),' معتبرند.']:['برای بورس QtyLUT'+mark+' Gross معتبرند.'];
+ const input=root(e('p',children)),before=JSON.stringify(input),output=rtl.hast(input);
+ assert.equal(rtl.text(output),rtl.text(input));assert.equal(JSON.stringify(input),before);
+ assert(!bdis(output).some(n=>rtl.text(n).includes(mark)));
+ assert(bdis(output).some(n=>rtl.text(n)==='QtyLUT'));assert(bdis(output).some(n=>rtl.text(n)==='Gross'));
+});
+test('Screenshot sentence preserves Persian comma before formatted name',()=>{
+ const input=root(e('p',['اصلاحش کردم. برای کالای بورس، ',e('strong',['QtyLUT']),' و ',e('strong',['Gross']),' هر دو معتبرند.']));
+ const out=rtl.hast(input);assert.equal(rtl.text(out),rtl.text(input));assert(!bdis(out).some(n=>rtl.text(n).includes('،')));
+});
+test('Persian comma inside one formatted phrase stays outside Latin islands',()=>{
+ const input=root(e('p',['نام‌ها: ',e('strong',['QtyLUT، Gross']),' معتبرند.'])),out=rtl.hast(input);
+ assert.equal(rtl.text(out),rtl.text(input));assert(!bdis(out).some(n=>rtl.text(n).includes('،')));
+});
+test('Arabic numeric separators stay with their number',()=>{
+ const value='مقدار ۱۲٬۳۴۵٫۶۷ است.',out=rtl.hast(root(e('p',[value])));
+ assert.equal(rtl.text(out),value);assert(bdis(out).some(n=>rtl.text(n)==='۱۲٬۳۴۵٫۶۷'));
+});
 test('حفظ متن در ۱۰۰۰ ترکیب تولیدشده',()=>{
  const tokens=['سلام','API','(',')','[',']','12 GB','-23.5',' x = 2 + 3 ','👩🏽‍💻','می‌شود','\n','،','\\alpha','https://a.test/q?a=1'];
  let seed=12573;
