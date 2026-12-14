@@ -1,0 +1,14 @@
+{
+  "patchVersion": "0.2.3",
+  "appVersion": "26.1123.101703",
+  "windowsPackageVersion": "26.1123.13983.0",
+  "platform": "win32",
+  "architecture": "x64",
+  "originalSHA256": {
+    "resources/app.asar": "3242972edaa620ccb7d50a7bd5cc6c62815d0334ade4303808911e483ae8aed9",
+    "resources/webview.asar": "5609ffc31be92c3fea3193bec625386595bdb74b84c48916c096d6ebe191c578",
+    "ChatGPT.exe": "3a79fd7b59256a5c82ab449aeb5cb665d075be007621ee62a500b40f9097b612",
+    "Codex.exe": "87953978170d7b464d1c44621f9848fcc95a519ca0984bc9dac9a9c05698d6e9",
+    "resources/owl-app.ini": "52a83cdd1f73c196ed3a94b752e0af277f8ff4b3f5748a631fc7a16337c75ce6"
+  }
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fa"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+<title>Codex Farsi RTL — isolated regression fixture</title>
+<script src="../../rtl-engine.js"></script>
+<script src="../../rtl-svg.js"></script>
+<script src="../../rtl-runtime.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#14171d;color:#e6e9ee;font:17px/1.95 Tahoma,"Segoe UI",sans-serif}
+header{padding:20px 30px;background:#1c222c;border-bottom:1px solid #354153}header h1{font-size:21px;margin:0;direction:rtl}header p{font-size:13px;color:#aab8ca;margin:4px 0 0;direction:rtl}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:24px;max-width:1480px;margin:auto}.panel{min-width:0;background:#1d222b;border:1px solid #354153;border-radius:14px;overflow:hidden}.label{font-size:14px;text-align:center;padding:12px;border-bottom:1px solid #354153;background:#252d3a;color:#aab8ca}.fixed .label{color:#75e2b5;background:#20352e}.message{padding:22px;overflow-wrap:anywhere}.message p{margin:0 0 1em}.message h3{font-size:18px;margin:0 0 1em}.message ul{padding-inline-start:24px}.message code{font:14px Consolas,monospace;background:#10151c;border-radius:4px;padding:2px 5px;direction:ltr}.message pre{overflow:auto;padding:14px;background:#10151c;direction:ltr;line-height:1.6}.message pre code{padding:0;white-space:pre}.message a{color:#87bcff}table{border-collapse:collapse;width:100%;font-size:14px;margin:14px 0}th,td{border:1px solid #445166;padding:8px 10px;text-align:start}th{background:#283242}math{font-size:1.2em}
+.test-surfaces{max-width:1100px;margin:0 auto 30px;padding:20px}.chat-composer{border:1px solid #62738b;background:#1d222b;border-radius:12px;padding:14px}.chat-composer p{margin:0;min-height:30px}#composer{outline:none;min-height:60px;white-space:pre-wrap}aside{font-size:13px;color:#aab8ca}.hidden{display:none}@media(max-width:700px){.comparison{grid-template-columns:1fr;padding:12px}.message{padding:15px}header{padding:15px}}
+</style>
+</head><body>
+<header><h1>آزمایش جداگانهٔ نمایش فارسی، انگلیسی و ریاضی</h1><p>دادهٔ نمونه؛ بدون اتصال به حساب کاربری یا اجرای اپ نصب‌شده</p></header>
+<div class="comparison"><section class="panel"><div class="label">پیش از اصلاح</div><div id="before" class="message"></div></section><section class="panel fixed"><div class="label">پس از اصلاح</div><div id="after" class="message"></div></section></div>
+<section class="test-surfaces"><aside id="chrome">Sidebar / Search <input id="search" placeholder="Search" /></aside><div class="chat-composer"><div id="composer" data-lexical-editor="true" contenteditable="true" role="textbox" dir="auto"><p><span data-lexical-text="true">فارسی API و ریاضی</span></p></div></div><div id="scratch" class="message"></div></section>
+<script type="module" src="rtl-fixture.mjs"></script>
+</body></html>

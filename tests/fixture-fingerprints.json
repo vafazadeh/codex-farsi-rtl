@@ -1,0 +1,37 @@
+{
+  "appVersion": "26.1123.101703",
+  "files": {
+    "webview/assets/727403.b9dd20a8a9.js": {
+      "target": "test-assets/727403.b9dd20a8a9.js",
+      "sha256": "288a7510d57a1c66b620884b57eed0fc32edd7aade13219beab2d78393ee064e"
+    },
+    "webview/assets/async/142457.040a30ed8d.js": {
+      "target": "test-assets/142457.040a30ed8d.js",
+      "sha256": "40cd98172d54320901a43510b98597b22e6e039ec38727fbf8f2ffd5ed81af03"
+    },
+    "webview/assets/async/641071.fbb8d08bec.js": {
+      "target": "test-assets/641071.fbb8d08bec.js",
+      "sha256": "a7fdf458153639de8d7921b60228d3967ce32343036ac746c088320948295e4e"
+    },
+    "webview/assets/async/304136.1a418abd10.js": {
+      "target": "test-assets/304136.1a418abd10.js",
+      "sha256": "94b21095563176fad0caf5d47f7128af0c63e67a9f527ddd46de3795377dc3ce"
+    },
+    "webview/assets/async/992878.a005cf454b.js": {
+      "target": "test-assets/992878.a005cf454b.js",
+      "sha256": "d9d4686a5f042e38aa42329d6dd93929b7ea936943193cebe807ab033d2485cf"
+    },
+    "webview/assets/async/99339.0212d8aa58.js": {
+      "target": "test-assets/99339.0212d8aa58.js",
+      "sha256": "4a6cd8bbf1258d3651a119f73f5cce4ff5efcc1705eface1e276f8350793992e"
+    },
+    "webview/assets/async/400187.2ef54b8a93.js": {
+      "target": "native-preload.js",
+      "sha256": "90bd1238254ebca0fc275a885175682f0015d2fbc624953d68968f604b2fbd55"
+    },
+    "webview/assets/async/405470.93ad000655.js": {
+      "target": "diagrams/native-diagram-renderer.js",
+      "sha256": "7ac0c08b1c8e1a881b5993921deebf0a8ac1780923c4c69b2ee9c01fa23b7d8b"
+    }
+  }
+}

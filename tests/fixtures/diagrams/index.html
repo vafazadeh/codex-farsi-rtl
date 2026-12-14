@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fa"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'self'">
+<title>Diagram RTL regression fixture</title>
+<script src="../../../rtl-engine.js"></script>
+<script src="../../../rtl-svg.js"></script>
+<style>
+body{margin:0;padding:24px;background:#1a181b;color:#eee;font:16px Tahoma,"Segoe UI",sans-serif}h1{font-size:20px;direction:rtl}main{display:grid;grid-template-columns:1fr 1fr;gap:24px}section{min-width:0}h2{font-size:16px;text-align:center;direction:rtl}section>div{background:#fff;border:1px solid #49454d;padding:12px;border-radius:10px;overflow:auto}svg{max-width:100%;height:auto}#scratch{position:absolute;left:0;top:1500px}#outside{position:absolute;left:0;top:1800px}
+</style></head><body>
+<h1>آزمایش متن فارسی و انگلیسی داخل نمودار — رندرکنندهٔ واقعی برنامه</h1>
+<main><section><h2>پیش از اصلاح</h2><div id="before"></div></section><section><h2>پس از اصلاح</h2><div id="after" data-mermaid-render-status="ready"></div></section></main>
+<div id="scratch"></div><svg id="outside" width="500" height="50"><text x="10" y="25">نماد خارج از نمودار SSH</text></svg>
+<script type="module" src="fixture.mjs"></script></body></html>
