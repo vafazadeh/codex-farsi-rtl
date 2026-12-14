@@ -16,7 +16,7 @@ def main():
         raise SystemExit('Node.js was not found on PATH.')
     commands = [[node, str(ROOT / 'tests/test-engine.cjs')]]
     commands += [[sys.executable, str(ROOT / 'tests' / name)] for name in
-                 ['test-installer.py', 'test-user-scope.py', 'test-bootstrap.py', 'test-update-regression.py']]
+                 ['test-user-scope.py', 'test-bootstrap.py', 'test-auto-update.py', 'test-adaptive.py']]
     for args in commands:
         result = subprocess.run(args, cwd=ROOT, env={**os.environ, 'PYTHONUTF8': '1'})
         if result.returncode:

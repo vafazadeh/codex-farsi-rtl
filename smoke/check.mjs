@@ -1,0 +1,78 @@
+/* Real installed React, Markdown lexer/renderers, JSX modules and SVG renderer.
+ * Account, media, app services and lazy application imports are excluded. */
+try {
+ const meta=await (await fetch('/meta.json')).json(),checks=[];
+ const assert=(name,condition)=>{checks.push({name,passed:!!condition});if(!condition)throw Error(name)};
+ const settle=()=>new Promise(r=>setTimeout(r,25));
+ function loader(mode,preferred={}){
+  const registry={},cache={},files=new Set();let stubs={};
+  function file(path){if(files.has(path))return;files.add(path);const xhr=new XMLHttpRequest();xhr.open('GET','/'+mode+'/'+path,false);xhr.send();if(xhr.status!==200)throw Error('Fixture asset unavailable: '+path);for(const[id,source]of Object.entries(JSON.parse(xhr.responseText))){try{registry[id]=new Function(source.startsWith('function')?'return ('+source+');':'return Object.values({'+source+'})[0];')()}catch(error){throw Error(path+' module '+id+': '+error)}}}
+  function req(id){if(Object.hasOwn(stubs,id))return stubs[id];if(cache[id])return cache[id].exports;if(preferred[id])file(preferred[id]);if(!registry[id])for(const path of meta.moduleIndex[id]||[]){file(path);if(registry[id])break;}if(!registry[id])throw Error('Missing fixture dependency '+id);const m={exports:{}};cache[id]=m;registry[id](m,m.exports,req);return m.exports;}
+  req.d=(target,getters={},values={})=>{for(const[name,get]of Object.entries(getters))if(!Object.hasOwn(target,name))Object.defineProperty(target,name,{enumerable:true,get});for(const[name,value]of Object.entries(values))if(!Object.hasOwn(target,name))Object.defineProperty(target,name,{enumerable:true,value});};
+  req.o=(o,k)=>Object.hasOwn(o,k);req.n=m=>{const f=m?.__esModule?()=>m.default:()=>m;req.d(f,{a:f});return f};req.r=o=>Object.defineProperty(o,'__esModule',{value:true});req.g=globalThis;req.j='348410';req.e=()=>Promise.reject(Error('Application lazy imports are excluded'));
+  return{req,setStubs:value=>Object.assign(stubs,value)};
+ }
+ const base=loader('original'),reactId=meta.native.find(x=>x.id==='JcEh').reactId,jsxId=meta.native.find(x=>x.id==='JcEh').jsxId;
+ const React=base.req(reactId),DOM=base.req(meta.reactDomId),roots=new Map();
+ async function render(id,value){if(!roots.has(id))roots.set(id,DOM.createRoot(document.getElementById(id)));roots.get(id).render(value);await settle();}
+ const cx=(...args)=>args.flat(Infinity).filter(Boolean).map(x=>typeof x==='object'?Object.keys(x).filter(k=>x[k]).join(' '):x).join(' ');
+ const basic={
+  [reactId]:React,[jsxId]:base.req(jsxId),on57:{A:cx},xCr9:(items,fn)=>items.findLast(fn),
+  SqqO:{sJ:()=>null,EL:()=>null},Bbed:{_:load=>React.lazy(()=>load().then(value=>({default:value})))},
+  XNvh:{$P:()=>false},RQgn:{C:x=>x},hIDn:{a:x=>x},mZuD:{I:()=>false},zSQm:{av:x=>x,ex:x=>x},
+  SCxD:{Z:({content})=>React.createElement('pre',null,React.createElement('code',null,content))},
+  NSiS:{S:props=>React.createElement('input',{type:'checkbox',checked:props.checked,readOnly:true})},
+  Sezd:{S:props=>React.createElement('input',{type:'checkbox',checked:props.checked,readOnly:true})},
+  NXhR:{S:props=>React.createElement('input',{type:'checkbox',checked:props.checked,readOnly:true})},rn0J:{C:()=>null},
+  sDfK:{A:{}},lVCP:{s:(...refs)=>node=>refs.forEach(ref=>typeof ref==='function'?ref(node):ref&&(ref.current=node))}
+ };
+ function markdown(mode,record){const l=loader(mode,{JcEh:record.asset});l.setStubs(basic);const table=props=>React.createElement(l.req('rCiO').jh,props);l.setStubs({BX5f:{i:table},D2CQ:{i:table}});const lexer=l.req('lsky').lu,renderer=l.req('JcEh')[record.rendererExport];const components={...l.req('NvEJ').K({allowWideBlocks:false,direction:'auto',mediaComponent:()=>null}),a:'a',code:'code'};return source=>renderer(lexer(source,{gfm:true}),{components,directives:{},allowBasicHtml:false,animateMarkdown:false,isUserMessage:false});}
+ const samples=[
+  'ZIP بدون خطا استخراج شده. **Bash فعلاً مسیر دستور `codex` را نمی‌شناسد.** از نسخهٔ همراه برنامه استفاده می‌کنیم.',
+  '# تنظیم VS Code\n\nاین مقدار API برابر 12 GB است و x = -2 + 3 صحیح است.\n\nEnglish paragraph with API.',
+  '- فارسی API\n- Python 3.13 برای پردازش\n\n> نقل قول فارسی GitHub\n\n```js\nconst value = "سلام";\n```',
+  '| پارامتر | مقدار |\n| --- | --- |\n| حافظه | 12 GB |\n| مسیر | `src/main.py` |',
+  '- [x] انجام شد API\n- [ ] باقی مانده SSH\n\nمتن (API) و **Visual** Studio *Code* و [GitHub](https://github.com).'
+ ];
+ const records=meta.native.filter(x=>x.id==='JcEh');
+ for(const [i,record]of records.entries()){
+  const before=markdown('original',record),after=markdown('patched',record);
+  for(const [j,source]of samples.entries()){
+   await render('before',before(source));await render('after',after(source));
+   assert(`renderer ${i} sample ${j} text preserved`,document.getElementById('before').textContent===document.getElementById('after').textContent);
+   const first=document.querySelector('#after p,#after h1,#after li,#after td');
+   assert(`renderer ${i} sample ${j} RTL`,first&&getComputedStyle(first).direction==='rtl');
+   for(const node of document.querySelectorAll('#after code,#after pre'))assert(`renderer ${i} sample ${j} code LTR`,getComputedStyle(node).direction==='ltr');
+  }
+ }
+ assert('Native token hook executed',__codexFarsiRtl.stats.tokenCalls>0);
+ for(const kind of ['renderprop','consumer','memo','fragment','single']){
+  let clicked=0,ref=null;const button=React.createElement('button',{onClick:()=>clicked++,ref:n=>ref=n},'Copy API فارسی');let input;
+  if(kind==='renderprop'){function Render({children}){return children()}input=React.createElement(Render,null,()=>button)}
+  else if(kind==='consumer'){const C=React.createContext(null);input=React.createElement(C.Consumer,null,()=>button)}
+  else if(kind==='memo'){const C=React.memo(({children})=>React.Children.only(children));input=React.createElement(C,null,button)}
+  else if(kind==='fragment')input=React.createElement(React.Fragment,null,button);else input=button;
+  const original=input.props.children;await render('scratch',React.createElement('div',__codexFarsiRtl.elementProps('div',{children:input},React)));
+  const result=document.querySelector('#scratch button');result?.click();assert('Opaque child '+kind,!!result&&clicked===1&&ref===result&&input.props.children===original);
+ }
+ const editor=document.getElementById('composer'),node=editor.firstElementChild.firstChild,text=editor.textContent;
+ __codexFarsiRtlRuntime.refresh();assert('Composer text and node preserved',editor.textContent===text&&editor.firstElementChild.firstChild===node&&getComputedStyle(editor).direction==='rtl');
+ const selection=getSelection(),range=document.createRange();range.setStart(node,3);range.collapse(true);selection.removeAllRanges();selection.addRange(range);
+ __codexFarsiRtlRuntime.refresh();assert('Composer selection preserved',selection.anchorNode===node&&selection.anchorOffset===3);
+ editor.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));__codexFarsiRtlRuntime.refresh();assert('IME text preserved',editor.textContent===text&&selection.anchorNode===node);editor.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));
+ const jsx=__codexFarsiRtl.jsxRuntime(base.req(jsxId),React);
+ const math=React.createElement('math',{xmlns:'http://www.w3.org/1998/Math/MathML'},React.createElement('mrow',null,React.createElement('mi',null,'x'),React.createElement('mo',null,'='),React.createElement('mn',null,'2')));
+ await render('scratch',jsx.jsx('p',{children:['رابطهٔ ریاضی: ',math,' و مقدار 12 GB است.']}));
+ assert('MathML stays LTR in Persian prose',getComputedStyle(document.querySelector('#scratch p')).direction==='rtl'&&getComputedStyle(document.querySelector('#scratch math')).direction==='ltr');
+ const diagramModule=base.req('yKuv');
+ const result=diagramModule.XX('sequenceDiagram\nparticipant A as سیستم تو\nparticipant B as GitHub\nA->>B: آغاز اتصال SSH و تبادل کلید\nB-->>A: کلید عمومی سرور و امضای تبادل\nNote over A: بررسی هویت سرور');
+ const svg=new DOMParser().parseFromString(result.svg,'image/svg+xml').documentElement;document.getElementById('diagram').appendChild(document.importNode(svg,true));
+ const actual=document.querySelector('#diagram svg'),originalText=actual.textContent,geometry=()=>Array.from(actual.querySelectorAll('path,line,rect,polygon')).map(n=>n.outerHTML).join('');const oldGeometry=geometry();
+ __codexFarsiRtlSvg.apply(actual);
+ assert('Diagram text and geometry preserved',actual.textContent===originalText&&geometry()===oldGeometry);
+ const label=Array.from(actual.querySelectorAll('text')).find(n=>n.textContent.includes('آغاز اتصال'));
+ assert('Mixed Persian SSH diagram direction',label&&getComputedStyle(label).direction==='rtl');
+ assert('Persian diagram glyph order',label.getExtentOfChar(0).x>label.getExtentOfChar(label.textContent.indexOf('کلید')).x);
+ const latin=label.textContent.indexOf('SSH');assert('SSH diagram glyph order',label.getExtentOfChar(latin).x<label.getExtentOfChar(latin+2).x);
+ window.smokeResult={passed:true,react:React.version,rtlVersion:__codexFarsiRtl.version,checks,rendererVariants:records.length};
+}catch(error){window.smokeResult={passed:false,error:String(error.stack||error)}}

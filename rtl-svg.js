@@ -2,7 +2,7 @@
 (function (host) {
   'use strict';
   if(typeof document==='undefined') return;
-  const VERSION='0.2.3';
+  const VERSION='0.3.0';
   if(host.__codexFarsiRtlSvg?.version===VERSION) return;
   host.__codexFarsiRtlSvg?.dispose();
   const SVG='http://www.w3.org/2000/svg';

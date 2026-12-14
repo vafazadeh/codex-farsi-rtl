@@ -1,61 +1,19 @@
-# Codex Farsi RTL
+# Codex Farsi RTL 0.3.0
 
-Unofficial, per-user Persian/English/math presentation patch for the Codex Windows desktop app. Patch version **0.2.3**. [راهنمای فارسی](README.md)
+Unofficial Windows x64 patch for mixed Persian/English text, math and Mermaid labels. Builds a separate per-user copy of the locally installed official Codex app.
 
-This repository contains the patch sources and installer. It does not contain Codex executables, app archives, runtime binaries, credentials, or chat history. The installer builds a separate copy of the official app already installed on the destination machine.
+Install and open official Codex once, keep this folder under your own Windows profile, then run `Install-RTL.cmd`. Python 3.11+ is required; the bundled Codex Python is preferred automatically. Quit Codex fully and use the **Codex RTL** desktop shortcut. Keep the folder in place. Rename an older unrelated shortcut first.
 
-## Compatibility
+Every launch checks the newest installed official app for the current Windows user. It validates the OpenAI signature, x64 architecture, signed ASAR header references and asset integrity, discovers supported renderer contracts, builds a new generation and runs syntax, archive and isolated native-rendering checks. Only a passing generation becomes active. An unsupported or failed update leaves the last verified generation active. No running user process is terminated.
 
-| Component | Tested version |
-|---|---|
-| Platform | Windows x64 |
-| Windows app package | `26.1123.13983.0` |
-| Internal app version | `26.1123.101703` |
-| Python | 3.11+; the installed Codex runtime is preferred |
+Official downloads and installation remain the responsibility of Microsoft Store/the official installer. Enable Store automatic updates. This launcher follows **installed builds**, never downloads arbitrary app binaries. Unknown future renderer rewrites may require patch changes; automatic compatibility is not guaranteed. Latest validated package: `26.1209.5187.0`, internal version `26.1209.41427`, React `19.2.8`.
 
-**This is not a claim of support for the latest Codex release.** Builds and original file hashes must match [compatibility.json](compatibility.json). Unsupported builds stop before copying or patching. Editing fingerprints alone does not add support.
+Commands: `Check-Version.cmd`, `Install-RTL.cmd`, `Start-RTL.cmd`, `Verify-RTL.cmd`, `Update-RTL.cmd` (explicit retry), `Rollback-RTL.cmd` (previous generation, holds the rejected one). A newer source generation can update after rollback; explicit Update retries the held generation. First installation has no previous automatic generation. Generations occupy full app copies and are retained; they are not automatically deleted.
 
-## Install
+After cloning, run `Install-RTL.cmd`. To update patch source, run `git pull` while no install/update is running, then launch again. Old generations verify their own files independently of current source. Failed or interrupted stages remain for diagnosis. Local generated data belongs in ignored `local/` and must never be published.
 
-Install and open the official app once to provision its runtime. Run PowerShell in your own Windows/RDP account:
+Each Windows/RDP user installs under their own profile. Ownership and data paths are checked. Existing chats/login for that user are reused; the repository transfers no account or chats. A shared OpenAI account does not separate people's chats.
 
-```powershell
-Set-Location (Join-Path $env:USERPROFILE 'Documents')
-git clone https://github.com/vafazadeh/codex-farsi-rtl.git
-Set-Location codex-farsi-rtl
-.\Check-Version.cmd
-.\Install-RTL.cmd
-```
+The official app and chat profile are not modified. ASAR integrity remains enabled in the copy; changing its expected archive hashes invalidates that copy's vendor Authenticode signature. MIT covers this patch source only, not Codex/runtime/vendor assets. This project is not affiliated with OpenAI.
 
-Quit/Exit your own running Codex app completely, then use the **Codex RTL** Desktop shortcut or `Start-RTL.cmd`. The version badge should read `RTL 0.2.3`. Do not move or delete the cloned directory after installation. Enough space for a full app copy is required.
-
-An existing shortcut pointing to a different patch directory is never overwritten; rename that old shortcut first if needed.
-
-## Behavior
-
-- Per-paragraph direction, LTR islands for English and arithmetic, protected code/math, and mixed-language tables.
-- Mermaid/SVG text labels preserve logical text, node identity, physical anchors, actor order, paths, and coordinates.
-- Custom React component contracts, Slot/Slottable, render props, selection, and IME behavior are preserved.
-- Presentation only: stored message text is not rewritten and no invisible bidi controls are added.
-
-![Synthetic diagram regression example](docs/images/diagram-before-after.png)
-
-The installer is tied to the installing Windows SID and profile. It uses that user's existing app login and Codex data; cloning the repository does not transfer accounts or chats. Shared/out-of-profile data paths are rejected. Only the same Windows user's desktop processes are considered for the concurrent-launch guard; none are terminated. This does not separate multiple people's history inside a shared OpenAI account.
-
-## Updates and removal
-
-The built copy is checked against its own file hashes. Removing the original versioned Store install directory does not break a valid existing copy. The copy stays on the tested app build; it does not track official app updates automatically.
-
-Use a **fresh clone directory** when upgrading the patch, check compatibility, build a new copy, and verify it before removing the old copy. `git pull` alone does not rebuild an installed copy; source hash changes may make the old install refuse to launch.
-
-To return to the official app, quit the RTL copy and use the original shortcut. Removing the patch means removing only its cloned directory and dedicated shortcut, not `.codex` or the account profile.
-
-## Development
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for standalone tests and locally extracted integration fixtures. CI does not contain or launch Codex. Version support requires renderer inspection and regression tests.
-
-## Integrity and license
-
-The installed official app is not modified. The separate copy retains ASAR integrity enforcement with synchronized expected hashes. **The modified copy no longer has a valid vendor Authenticode signature.** Do not disable system security policies to run it.
-
-The patch code is [MIT licensed](LICENSE). That license does not apply to Codex, its runtime, or third-party assets extracted locally for testing. This project is not affiliated with or endorsed by OpenAI.
+The hidden test uses an isolated profile, local fixtures and loopback only. It never loads production app startup/account/IPC. Real React and Markdown/SVG renderers are exercised with application/media services stubbed; passing smoke tests do not prove every app feature or future compatibility.

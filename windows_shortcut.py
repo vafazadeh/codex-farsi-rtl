@@ -73,7 +73,7 @@ def write_shortcut(path, target, working_directory, icon):
         raise ValueError('An unrelated Codex RTL shortcut already exists; nothing was replaced. Start-RTL.cmd still works.')
     link = Link()
     try:
-        for index, value in [(20, target), (9, working_directory), (7, 'Codex RTL 0.2.3 - separate local copy')]:
+        for index, value in [(20, target), (9, working_directory), (7, 'Codex RTL 0.3.0 - separate local copy')]:
             link.call(link.link, index, [c.c_wchar_p], str(value))
         link.call(link.link, 17, [c.c_wchar_p, c.c_int], str(icon), 0)
         link.call(link.link, 15, [c.c_int], 1)

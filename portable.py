@@ -1,4 +1,4 @@
-"""Windows x64 installer for the version-pinned, local Codex RTL 0.2.3 patch.
+"""Windows x64 installer for the version-pinned, local Codex RTL 0.3.0 patch.
 
 No downloads, account access, registry edits, or installed-app modifications.
 Builds a separate copy inside the extracted kit folder.
@@ -308,7 +308,7 @@ def launch(scope=None):
     env = launch_environment(scope, runtime)
     subprocess.Popen([str(APP / 'ChatGPT.exe'), '--disk-cache-dir=' + str(LOCAL / 'browser-cache')], cwd=str(APP), env=env,
         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    print('Started Codex RTL 0.2.3.')
+    print('Started Codex RTL 0.3.0.')
 
 
 def main():
@@ -316,7 +316,7 @@ def main():
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(encoding='utf-8', errors='backslashreplace')
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['check', 'install', 'launch', 'verify'])
+    parser.add_argument('action', choices=['check', 'install', 'launch', 'verify', 'update', 'rollback'])
     parser.add_argument('--app-dir', type=Path)
     parser.add_argument('--runtime-dir', type=Path)
     parser.add_argument('--no-shortcut', action='store_true')
@@ -325,6 +325,9 @@ def main():
         parser.error('Windows and Python 3.11+ are required (the Codex bundled Python is supported).')
     try:
         scope = user_scope()
+        import auto_update
+        auto_update.Manager(sys.modules[__name__], scope).main(args)
+        return 0
         if args.action == 'launch':
             launch(scope)
         elif args.action == 'verify':

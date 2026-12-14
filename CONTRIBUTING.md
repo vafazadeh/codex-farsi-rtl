@@ -1,9 +1,5 @@
 # Development and verification
 
-Keep the installer version-pinned. Supporting a new Codex build requires inspecting that build's renderer, updating exact signatures and fingerprints, and running integration checks. Do not remove version/hash checks to make an unsupported build install.
-
-## Standalone checks
-
 On Windows, with Python 3.11+ and Node.js 22+ on PATH:
 
 ```powershell
@@ -12,48 +8,32 @@ python scripts/check.py
 python scripts/build-release.py
 ```
 
-The standalone suite covers the JS engine, installer refusal behavior, Windows user scope, Python discovery and source-directory removal. It uses synthetic files/process-owner responses and never starts the real app. GitHub Actions runs this suite on Windows. The engine includes 1,000 generated text-preservation samples.
+Standalone checks cover 49 engine cases including 1,000 generated text-preservation samples, Windows user scope, all six CMD wrappers/Python discovery, 15 automatic-update state cases, and seven adaptive-contract/integrity cases. They use synthetic inputs and do not install or open Codex. GitHub Actions runs this app-free suite on Windows.
 
-## Browser integration fixtures
+## Native rendering and installation
 
-Original Codex/React/diagram assets are not committed. Prepare them from the exact supported official build:
+`Install-RTL.cmd` and every newly discovered generation run the hidden native test automatically before activation. It uses that copied app's real OWL/Chromium, React, lexer, Markdown renderers, JSX modules and SVG renderer. Account/media/application services are stubbed. All discovered native token variants are exercised. Mixed prose, code, tables, checkboxes, opaque children, MathML, editor selection/IME and diagram glyph order/geometry are checked. The production bootstrap/account/IPC are never loaded. Only loopback requests are allowed. A sandbox that prevents Chromium child-process IPC will fail the candidate safely; run installation normally as your own Windows user.
 
-```powershell
-python scripts/prepare-fixtures.py
-```
-
-Use `--app-dir` for an explicit matching official install. If a previously verified 0.2.3 kit still exists but its original Store path was removed, `--reference-kit PATH` extracts and fingerprint-verifies the original fixture assets from that owned copy. It does not launch the app. Extracted code stays in ignored `local/test-fixtures/`.
-
-Browser tests need Playwright and its Chromium browser. They can use the installed Codex runtime's Node/Playwright packages by setting `NODE_PATH` and using that runtime's `node.exe`, or a local developer installation:
+Once installed and while the source Store directory is still available, run:
 
 ```powershell
-npm install --no-save --ignore-scripts --package-lock=false playwright@1.62.1
-npx playwright install chromium
-node tests/test-browser.cjs
-node tests/test-diagrams.cjs
+node tests/test-package-auto.cjs
 ```
 
-These tests serve local fixtures on loopback. Account/media/checkbox wrappers are stubbed. Mermaid diagram tests use the exact bundled diagram renderer. They check logical text, glyph order, physical anchors, geometry, selection, exported SVG, observers, editor behavior and React component contracts. They do not prove compatibility with untested app builds or replace a manual smoke test.
+This separate Node archive reader compares both complete original payloads, unchanged metadata, changed-entry integrity blocks, the two executable hash substitutions, HTML injection, dynamic renderer/runtime/diagram hooks and the completed native report. It is not run in app-free CI. Source-directory removal does not prevent normal verified launch; this comparison test specifically needs the original files.
 
-## Built-copy integration checks
+## Update invariants
 
-After installing a matching build with `Install-RTL.cmd`, while the original matching Store files remain available:
+`auto_update.py` is the production installer/launcher. `adaptive_patch.py` discovers compatible contracts from the signed installed app; it must refuse unknown or ambiguous layouts. Do not remove signature, asset-integrity, structural or smoke checks to accept a new build. Never modify official installed files, user chat data, or another user's processes.
 
-```powershell
-node tests/test-package.cjs
-node tests/test-diagram-hook.cjs
-```
+Generations live under ignored `local/versions/`; activation uses an atomic pointer and an exclusive per-kit Windows lock. Failed builds cannot replace the active pointer. Rollback holds the rejected source generation until explicit retry; a newer generation remains eligible. Older completed copies verify their own files independently of edited patch source. Source changes during a build reject that candidate. Interrupted stages and previous generations are retained, not recursively removed.
 
-These independently read the copied archives and compare them with the original build. They verify preserved payloads/metadata, integrity entries, executable hash resources, runtime resolution and diagram mount order. They require the generated local manifest and are not run on GitHub's app-free CI.
+Some pinned 0.2.3 helper functions remain in `portable.py`/`patch_core.py`; they are not called by the automatic production route. Historical hashes in `compatibility.json` belong to those helpers. `latestValidated` records current integration evidence; it does not bypass validation. Historical fixture-only browser scripts have been replaced by the native fixture for current builds.
 
-The actual native runtime was also checked in an isolated hidden fixture during development; that result is historical evidence for the tested build, not a CI claim that the real account app was launched.
+Passing fixtures do not establish all-feature or future-build compatibility. Review renderer changes and run actual candidate tests before claiming another build works. Keep test failures visible and keep the last verified copy.
 
-## Source releases and updates
+## Source releases
 
-`source-files.json` is the release allowlist. Add intentional new source/docs files there. `scripts/audit.py` rejects undeclared Git candidates, binaries, local manifests, extracted vendor fixtures, machine-specific paths/SIDs and common token patterns. Release ZIPs contain only the audited list; an external SHA-256 checksum file is generated separately.
+`source-files.json` is the complete release allowlist. Add intentional new files there. The audit rejects undeclared Git candidates, binaries, local manifests, extracted vendor fixtures, machine-specific paths/SIDs and common token patterns. ZIPs contain only that list; a SHA-256 file is emitted separately. Do not publish `local/`, app binaries/archives, profiles, credentials, logs or private screenshots. MIT does not relicense vendor code.
 
-Do not commit `local/`, app archives/executables, generated manifests, crash data, auth files or private chat screenshots. The supplied screenshots use invented sample text.
-
-Keep `.cmd` files as CRLF and source/docs as LF, as specified by `.gitattributes`. A fresh clone directory is the supported update path: existing installs pin the source hashes used for their build.
-
-For an already installed, isolated Chromium binary, set `CODEX_RTL_CHROMIUM` to its executable path before running the browser tests. Tests still create their own temporary browser profile.
+Use LF for source/docs and CRLF for CMD files. Keep the cloned folder in place. `git pull` followed by launch builds a new source generation when needed, while retaining older verified copies.

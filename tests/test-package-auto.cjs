@@ -1,0 +1,24 @@
+/* Independent archive reader; compares the active generation with its source. */
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const kit=path.resolve(__dirname,'..'),state=JSON.parse(fs.readFileSync(path.join(kit,'local/active.json'))),folder=path.join(kit,'local/versions',state.active),manifest=JSON.parse(fs.readFileSync(path.join(folder,'manifest.json'))),app=path.join(folder,'app');
+const hash=b=>crypto.createHash('sha256').update(b).digest('hex');let checks=0;
+function test(name,fn){fn();checks++;console.log('PASS '+name)}
+function archive(filename){const fd=fs.openSync(filename,'r'),p=Buffer.alloc(16);fs.readSync(fd,p,0,16,0);const data=Buffer.alloc(p.readUInt32LE(12));fs.readSync(fd,data,0,data.length,16);const header=JSON.parse(data),entries=new Map(),start=8+p.readUInt32LE(4);function walk(node,prefix=''){for(const[name,e]of Object.entries(node.files)){const key=prefix+name;if(e.files)walk(e,key+'/');else entries.set(key,e)}}walk(header);return{fd,start,entries,size:fs.statSync(filename).size,hash:hash(data),read(name){const e=entries.get(name),b=Buffer.alloc(e.size);fs.readSync(fd,b,0,b.length,start+Number(e.offset));return b}}}
+const pairs=['resources/app.asar','resources/webview.asar'].map(name=>({name,original:archive(path.join(manifest.source,name)),copy:archive(path.join(app,name))}));
+for(const {name,original,copy}of pairs){
+ test(name+' original payload preserved',()=>{const a=Buffer.alloc(1048576),b=Buffer.alloc(a.length);for(let n=0;n<original.size-original.start;n+=a.length){const size=Math.min(a.length,original.size-original.start-n);assert.equal(fs.readSync(original.fd,a,0,size,original.start+n),size);assert.equal(fs.readSync(copy.fd,b,0,size,copy.start+n),size);assert(a.subarray(0,size).equals(b.subarray(0,size)))}});
+ test(name+' metadata and modified entries',()=>{for(const[key,old]of original.entries){const next=copy.entries.get(key);assert(next);if(next.offset===old.offset)assert.deepEqual(next,old);else{const data=copy.read(key);assert.equal(hash(data),next.integrity.hash);for(let i=0;i<next.integrity.blocks.length;i++)assert.equal(hash(data.subarray(i*next.integrity.blockSize,(i+1)*next.integrity.blockSize)),next.integrity.blocks[i])}}});
+}
+test('Executable changes only the two expected ASAR hashes',()=>{let expected=fs.readFileSync(path.join(manifest.source,'ChatGPT.exe'));for(const {original,copy}of pairs){const old=Buffer.from(original.hash),next=Buffer.from(copy.hash),at=expected.indexOf(old);assert(at>=0);assert.equal(expected.indexOf(old,at+1),-1);next.copy(expected,at)}assert(expected.equals(fs.readFileSync(path.join(app,'ChatGPT.exe'))))});
+test('Launcher and profile config unchanged',()=>{for(const name of ['Codex.exe','resources/owl-app.ini'])assert(fs.readFileSync(path.join(manifest.source,name)).equals(fs.readFileSync(path.join(app,name))))});
+test('All source baseline files unchanged',()=>{for(const[name,digest]of Object.entries(manifest.originalSHA256))assert.equal(hash(fs.readFileSync(path.join(manifest.source,name))),digest)});
+test('Every copied critical file matches its build',()=>{for(const[name,digest]of Object.entries(manifest.copyFilesSHA256))assert.equal(hash(fs.readFileSync(path.join(app,name))),digest)});
+const web=pairs[1];
+test('HTML changes only add the self-hosted patch',()=>{for(const name of ['webview/index.html','webview/detached-window.html'])assert.equal(web.copy.read(name).toString().replace('<script src="/assets/codex-farsi-rtl.js"></script>',''),web.original.read(name).toString())});
+test('All discovered native renderers are hooked before use',()=>{for(const r of manifest.layout.native){const text=web.copy.read(r.asset).toString();assert(text.includes('globalThis.__codexFarsiRtl?.jsxRuntime('));assert(text.indexOf('const VERSION')<text.indexOf('export const __webpack_modules__'));if(r.id==='JcEh')assert(text.includes('function __codexFaOriginalToken('))}});
+test('Diagram mount invokes SVG correction',()=>{for(const asset of manifest.layout.diagramAssets)assert(/\.replaceChildren\(\w+\),globalThis\.__codexFarsiRtlSvg\?\.apply\(\w+\)/.test(web.copy.read(asset).toString()))});
+test('Dynamic primary runtime override present',()=>{for(const r of manifest.layout.runtime)assert(pairs[0].copy.read(r.asset).toString().includes('&&process.env.CODEX_PRIMARY_RUNTIME_ROOT)return process.env.CODEX_PRIMARY_RUNTIME_ROOT;return'))});
+test('Native smoke completed all checks',()=>{assert.equal(manifest.smoke.passed,true);assert(manifest.smoke.checks.length>=60);assert(manifest.smoke.checks.every(c=>c.passed))});
+for(const {original,copy}of pairs){fs.closeSync(original.fd);fs.closeSync(copy.fd)}
+fs.writeFileSync(path.join(kit,'package-test-report.json'),JSON.stringify({passed:true,checks,appVersion:manifest.appVersion},null,2));
+console.log(JSON.stringify({passed:true,checks}));

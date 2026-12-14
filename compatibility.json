@@ -1,5 +1,5 @@
 {
-  "patchVersion": "0.2.3",
+  "patchVersion": "0.3.0",
   "appVersion": "26.1123.101703",
   "windowsPackageVersion": "26.1123.13983.0",
   "platform": "win32",
@@ -10,5 +10,13 @@
     "ChatGPT.exe": "3a79fd7b59256a5c82ab449aeb5cb665d075be007621ee62a500b40f9097b612",
     "Codex.exe": "87953978170d7b464d1c44621f9848fcc95a519ca0984bc9dac9a9c05698d6e9",
     "resources/owl-app.ini": "52a83cdd1f73c196ed3a94b752e0af277f8ff4b3f5748a631fc7a16337c75ce6"
+  },
+  "updatePolicy": "Follow latest signed installed x64 build only after structural, integrity and native smoke checks. Keep previous on failure.",
+  "legacyFixtureOnly": true,
+  "legacyFixtureExplanation": "appVersion/originalSHA256 describe retained pinned helper contracts, not the automatic installer policy.",
+  "latestValidated": {
+    "appVersion": "26.1209.41427",
+    "windowsPackageVersion": "26.1209.5187.0",
+    "react": "19.2.8"
   }
 }

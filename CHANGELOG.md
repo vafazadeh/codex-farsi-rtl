@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Follow the latest signed installed Codex x64 build at launch; the official Store/installer remains responsible for downloading updates.
+- Discover split native Markdown chunks, JSX/React bindings, diagram mounts and runtime resolution dynamically. Validate module integrity and refuse unknown contracts.
+- Build separate generations, run isolated native rendering tests before activation, retain the previous generation and keep it active on failure.
+- Add atomic activation, exclusive update locking, failure caching, explicit retry and rollback with a hold on the rejected generation.
+- Validate package `26.1209.5187.0`, internal build `26.1209.41427`, React `19.2.8`, all four native token-renderer variants, MathML and Persian/SSH diagram glyph order.
+- Replace historical fixture preparation/browser scripts with automatic native fixtures and an independent active-generation archive comparison test. Keep source releases free of vendor binaries and user data.
+
 ## 0.2.3
 
 - Correct Persian/English labels in the app's Mermaid SVG renderer, including physical start/end anchors, formatted text and foreignObject labels.
