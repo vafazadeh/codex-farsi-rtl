@@ -24,8 +24,8 @@ ASSET = 'webview/assets/codex-farsi-rtl.js'
 PRELOAD = 'webview/assets/async/400187.2ef54b8a93.js'
 RUNTIME_RESOLVER = '.vite/build/early-bootstrap-824-3543f66005fc0df6.js'
 DIAGRAM_COMPONENT = 'webview/assets/async/5473.5d9a77a123.js'
-HAST_HOOK = re.compile(rb'\(0,([A-Za-z_$][\w$]*)\.H\)\(([a-zA-Z_$][\w$]*),\{Fragment:([a-zA-Z_$][\w$]*)\.Fragment,components:([a-zA-Z_$][\w$]*),ignoreInvalidStyle:!0,jsx:\3\.jsx,jsxs:\3\.jsxs,passKeys:!0,passNode:!0\}\)')
-PLAIN_HOOK = re.compile(rb'\(0,([a-zA-Z_$][\w$]*)\.jsx\)\("div",\{ref:([a-zA-Z_$][\w$]*),className:"text-size-chat whitespace-pre-wrap",dir:"auto",children:([a-zA-Z_$][\w$]*)\}\)')
+HAST_HOOK = re.compile(rb'((?:\(0,[A-Za-z_$][\w$]*\.[A-Za-z_$][\w$]*\)|(?<![\w$.])[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?))\(([a-zA-Z_$][\w$]*),\{Fragment:([a-zA-Z_$][\w$]*)\.Fragment,components:([a-zA-Z_$][\w$]*),ignoreInvalidStyle:!0,jsx:\3\.jsx,jsxs:\3\.jsxs,passKeys:!0,passNode:!0\}\)')
+PLAIN_HOOK = re.compile(rb'(?:\(0,([a-zA-Z_$][\w$]*)\.jsx\)|(?<![\w$.])([a-zA-Z_$][\w$]*)\.jsx)\("div",\{ref:([a-zA-Z_$][\w$]*),className:"text-size-chat whitespace-pre-wrap",dir:"auto",children:([a-zA-Z_$][\w$]*)\}\)')
 
 def sha(path):
     with Path(path).open('rb') as f:
@@ -109,8 +109,8 @@ def replacement_hast(match):
     return whole.replace(old,new)
 
 def replacement_plain(match):
-    runtime,value=match.group(1),match.group(3)
-    return (b'(0,'+runtime+b'.jsx)("div",{ref:'+match.group(2)
+    runtime,value=match.group(1) or match.group(2),match.group(4)
+    return (b'(0,'+runtime+b'.jsx)("div",{ref:'+match.group(3)
         +b',className:"text-size-chat whitespace-pre-wrap","data-codex-fa-plain":"",dir:typeof '+value+b'==="string"?(globalThis.__codexFarsiRtl?.direction('
         +value+b')??"auto"):"auto",children:globalThis.__codexFarsiRtl?.reactText('+value+b','+runtime+b'.jsx)??'+value+b'})')
 

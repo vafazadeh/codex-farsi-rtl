@@ -9,7 +9,7 @@ MODULES = ['NvEJ', 'pxwu', 'JcEh', 'rCiO', 'D2CQ']
 MANDATORY = {'NvEJ', 'pxwu', 'JcEh', 'rCiO'}
 FACTORY = re.compile(rb'(?<=[{,])"?([A-Za-z0-9_$]{4})"?(?::\(?function)?\((\w+),(\w+),(\w+)\)\{')
 INDEX_FACTORY = re.compile(rb'(?<=[{,])"?([A-Za-z0-9_$]{4})"?(?::\(?function)?\((?:[\w$]+(?:,[\w$]+){0,2})?\)\{')
-TOKEN = re.compile(rb'function (\w+)\((\w+),(\w+),(\w+),(\w+)="",(\w+)=!1\)\{if\((\w+)\(\2\)\)return (\w+)\(\2,\3,\4,\6\);')
+TOKEN = re.compile(rb'function (\w+)\((\w+),(\w+),(\w+),(\w+)="",(\w+)=!1\)\{(?:var [\w$]+(?:,[\w$]+)*;)?if\((\w+)\(\2\)\)return (\w+)\(\2,\3,\4,\6\);')
 RESOLVER = re.compile(rb'function (\w+)\((\w+)\)\{return null==\2&&null!=(\w+)\?\3:(\w+)\(\).join\(\2\?\?\4\(\).join\((\w+)\(\).homedir\(\),".cache","codex-runtimes"\),(\w+)\)\}')
 
 
@@ -48,8 +48,9 @@ def native_module(record, react_id):
         replacement = wrapper+match.group(0).replace(b'function '+name+b'(',b'function __codexFaOriginalToken(',1)
         value=value[:match.start()]+replacement+value[match.end():]
         metadata['tokenFunction']=name.decode()
-        exported = re.search(rb'\{(\w+):\(\)=>\w+\}',record['source'].encode())
-        metadata['rendererExport']=exported.group(1).decode() if exported else None
+        exported = re.search(re.escape(require)+rb'\.d\('+re.escape(record['args'][1].encode())+rb',\{([\w$]+):\(\)=>[\w$]+\}',record['source'].encode())
+        if not exported:raise ValueError('Native renderer export contract changed.')
+        metadata['rendererExport']=exported.group(1).decode()
     return value,metadata
 
 

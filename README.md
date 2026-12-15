@@ -23,7 +23,7 @@ A community patch for mixed Persian and English text in the Codex desktop app on
 - A private folder inside your Windows user profile and space for full app copies.
 - Git for clone/pull installation. Administrator access is not required.
 
-The latest locally validated Codex package is `26.1209.5187.0` (internal build `26.1209.41427`, React `19.2.8`). Unknown future layouts are rejected; support for every future version is not guaranteed.
+The latest locally validated Codex package is `26.1212.2500.0` (internal build `26.1212.21740`, React `19.3.1`). Unknown future layouts are rejected; support for every future version is not guaranteed.
 
 ## Installation
 
@@ -80,6 +80,8 @@ After rollback, newer generations remain eligible for automatic updates. `Update
 
 **The launcher says Codex is running.** Run `Diagnose-Processes.cmd`. CLI processes and Chromium children do not block launch. A desktop main process can remain in the background or in another RDP session under your same Windows account. The error identifies its PID, session and path; no process is terminated automatically. Another Windows user's processes are excluded.
 
+**The app exits immediately.** The launcher checks for an early native-process exit and leaves an error in the console. Native startup output is retained in ignored `local/logs/startup.log`. Keep that log private and redact account data and paths before sharing it. A process that remains alive for the startup check is not a guarantee that every app feature is working.
+
 **An official update is unsupported.** Keep using the previous verified generation and report the package version with a minimal synthetic example. Changing a version string does not establish compatibility.
 
 **A rendering issue remains.** Include a copyable sentence or minimal Markdown/Mermaid example and a screenshot. Formatting, punctuation and spaces matter. Remove personal data before filing an [issue](https://github.com/vafazadeh/codex-farsi-rtl/issues).
@@ -92,7 +94,7 @@ Publishing uses Git, not browser uploads. Prepare the version and changelog, the
 
 ```powershell
 git add -A
-git commit -m "Release 0.3.2"
+git commit -m "Release 0.3.3"
 git push
 ```
 

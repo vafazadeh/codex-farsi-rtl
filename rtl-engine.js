@@ -1,7 +1,7 @@
-/* Codex Farsi RTL 0.3.2 — local presentation only, no network or storage. */
+/* Codex Farsi RTL 0.3.3 — local presentation only, no network or storage. */
 (function (host) {
   'use strict';
-  const VERSION = '0.3.2';
+  const VERSION = '0.3.3';
   if(host.__codexFarsiRtl?.version===VERSION) return;
   const stats={hastCalls:0,propsCalls:0,tokenCalls:0};
   const RTL_LETTER = /(?=\p{Letter})[\p{Script=Arabic}\p{Script=Hebrew}]/u;

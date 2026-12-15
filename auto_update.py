@@ -1,5 +1,6 @@
 """Follow signed, installed Codex builds; activate only verified generations."""
 import contextlib
+from datetime import datetime, timezone
 import hashlib
 import json
 import msvcrt
@@ -92,11 +93,11 @@ class Manager:
         # used on retry; neither the active generation nor source is overwritten.
         stage=self.versions/(key+'.building-'+str(time.time_ns()));stage.mkdir()
         archives,changes,hooks,meta=adaptive_patch.plan(self.p.core,root,runtime,self.kit,stage/'inspection')
-        for name,edits in changes.items():
-            for asset,data in edits.items():
-                if asset.endswith('.js'):
-                    result=subprocess.run([runtime['node'],'--input-type=module','--check'],input=data,capture_output=True,timeout=30)
-                    if result.returncode:raise ValueError('Patched JavaScript syntax failed: '+asset)
+        scripts=[{'file':asset,'source':data.decode('utf-8')} for edits in changes.values() for asset,data in edits.items() if asset.endswith('.js')]
+        result=subprocess.run([runtime['node'],'--experimental-vm-modules',str(self.kit/'inspect-modules.cjs')],
+            input=json.dumps({'syntaxOnly':True,'files':scripts}),capture_output=True,encoding='utf-8',timeout=90)
+        if result.returncode or json.loads(result.stdout).get('checked')!=len(scripts):
+            raise ValueError('Patched JavaScript syntax failed: '+result.stderr[-1000:])
         print('Building Codex '+version+' in a separate folder...',flush=True)
         app=stage/'app';shutil.copytree(self.p.copy_path(root),self.p.copy_path(app))
         executable=(root/'ChatGPT.exe').read_bytes()
@@ -113,7 +114,7 @@ class Manager:
         self.p.core.verify_original(root,baseline)
         if {name:self.p.core.sha(self.kit/name) for name in SOURCE_FILES}!=fingerprint:
             raise ValueError('Patch source changed during the build. Candidate was not activated.')
-        manifest={'state':'ready','key':key,'appVersion':version,'patchVersion':'0.3.2','source':str(root),
+        manifest={'state':'ready','key':key,'appVersion':version,'patchVersion':'0.3.3','source':str(root),
             'windowsUser':{'sid':self.scope['sid'],'profile':self.scope['profile']},'runtime':runtime,
             'originalSHA256':baseline,'patchFilesSHA256':fingerprint,'copyFilesSHA256':{name:self.p.core.sha(app/name) for name in COPY_FILES},
             'smoke':smoke,'layout':meta,'integrityEnforced':True,'copyVendorSignatureValid':False}
@@ -156,6 +157,27 @@ class Manager:
         if not desktop.is_relative_to(Path(self.scope['profile']).resolve()):raise ValueError('Use Start-RTL.cmd; Desktop is outside your profile.')
         self.p.links.write_shortcut(desktop/'Codex RTL.lnk',self.kit/'Start-RTL.cmd',self.kit,app/'Codex.exe')
 
+    def start_verified_app(self,manifest,app,runtime):
+        env=self.p.launch_environment(self.scope,runtime)
+        logs=self.local/'logs';logs.mkdir(exist_ok=True)
+        log_path=logs/'startup.log'
+        args=[str(app/'ChatGPT.exe'),'--disk-cache-dir='+str(self.local/'browser-cache')]
+        with log_path.open('a',encoding='utf-8') as log:
+            log.write('\n'+datetime.now(timezone.utc).isoformat()+' | Starting Codex '+manifest['appVersion']+'\n');log.flush()
+            process=subprocess.Popen(args,cwd=str(app),env=env,stdout=log,stderr=subprocess.STDOUT,
+                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            try:code=process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                print('Started verified Codex '+manifest['appVersion']);return
+        if code==0:
+            # A successful single-instance handoff/relaunch may replace the
+            # original PID. Accept only the same verified desktop executable.
+            expected=(app/'ChatGPT.exe').resolve()
+            if any(row['kind']=='desktop' and row['path'] and Path(row['path']).resolve()==expected
+                   for row in self.p.own_app_processes(self.scope)):
+                print('Opened verified Codex '+manifest['appVersion']);return
+        raise ValueError(f'Codex closed during startup (exit code {code}). Details: {log_path}. No other process was stopped.')
+
     def main(self,args):
         with self.lock():
             if args.action=='processes':self.p.diagnose_processes(self.scope);return
@@ -171,6 +193,5 @@ class Manager:
             if args.action=='launch':
                 manifest,app=self.verify(key)
                 self.p.require_closed_desktop(self.scope)
-                runtime=self.p.find_runtime(items,args.runtime_dir);env=self.p.launch_environment(self.scope,runtime)
-                subprocess.Popen([str(app/'ChatGPT.exe'),'--disk-cache-dir='+str(self.local/'browser-cache')],cwd=str(app),env=env,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-                print('Started verified Codex '+manifest['appVersion'])
+                runtime=self.p.find_runtime(items,args.runtime_dir)
+                self.start_verified_app(manifest,app,runtime)

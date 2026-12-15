@@ -7,6 +7,7 @@ import uuid
 from types import SimpleNamespace
 import sys
 import unittest
+import subprocess
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -88,6 +89,7 @@ class Updates(unittest.TestCase):
     def test_launch_uses_new_desktop_guard(self):
         args=self.prepare_launch();seen=[];self.p.require_closed_desktop=lambda scope:seen.append(scope)
         with patch('auto_update.subprocess.Popen') as start:
+            start.return_value.wait.side_effect=subprocess.TimeoutExpired('synthetic',3)
             self.m.main(args);start.assert_called_once()
         self.assertEqual(seen,[self.scope])
     def test_real_desktop_blocker_is_reported_before_start(self):
@@ -97,6 +99,22 @@ class Updates(unittest.TestCase):
         with patch('auto_update.subprocess.Popen') as start:
             with self.assertRaisesRegex(ValueError,'PID 101'):self.m.main(args)
             start.assert_not_called()
+    def test_fast_native_failure_is_not_reported_as_success(self):
+        args=self.prepare_launch();self.p.require_closed_desktop=lambda scope:None
+        with patch('auto_update.subprocess.Popen') as start:
+            start.return_value.wait.return_value=7
+            with self.assertRaisesRegex(ValueError,'exit code 7.*startup.log'):self.m.main(args)
+        self.assertIn('Starting Codex synthetic',(self.m.local/'logs/startup.log').read_text())
+    def test_clean_exit_without_desktop_is_reported(self):
+        args=self.prepare_launch();self.p.require_closed_desktop=lambda scope:None;self.p.own_app_processes=lambda scope:[]
+        with patch('auto_update.subprocess.Popen') as start:
+            start.return_value.wait.return_value=0
+            with self.assertRaisesRegex(ValueError,'exit code 0'):self.m.main(args)
+    def test_same_copy_single_instance_handoff_is_accepted(self):
+        args=self.prepare_launch();self.p.require_closed_desktop=lambda scope:None
+        self.p.own_app_processes=lambda scope:[{'kind':'desktop','path':str(self.m.generation(self.old)/'app/ChatGPT.exe')}]
+        with patch('auto_update.subprocess.Popen') as start:
+            start.return_value.wait.return_value=0;self.m.main(args)
 
 
 if __name__=='__main__':unittest.main()

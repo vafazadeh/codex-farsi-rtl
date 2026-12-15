@@ -2,7 +2,8 @@
 const fs=require('node:fs'),vm=require('node:vm');
 let input='';process.stdin.setEncoding('utf8');process.stdin.on('data',v=>input+=v);process.stdin.on('end',()=>{
  try{
-  const {files,ids}=JSON.parse(input),results=[];
+  const {files,ids,syntaxOnly}=JSON.parse(input),results=[];
+  if(syntaxOnly){const context=vm.createContext({});for(const entry of files)new vm.SourceTextModule(entry.source,{context,identifier:entry.file});process.stdout.write(JSON.stringify({checked:files.length}));return;}
   for(const entry of files){
    const source=fs.readFileSync(entry.path,'utf8');
    const code=source.replace(/\bexport const (__rspack_esm_ids|__webpack_modules__)=/g,'var $1=');

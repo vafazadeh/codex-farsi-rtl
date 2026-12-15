@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.3
+
+- Support direct/member/local HAST converter calls and hoisted token-renderer declarations used by the December Codex update, while retaining structural and integrity checks.
+- Bound identifier matching to avoid repeatedly scanning suffixes of long embedded strings.
+- Detect native processes that exit during startup instead of reporting a successful launch. Keep startup output in ignored `local/logs/startup.log` and identify the log in the error message.
+- Preserve a successful single-instance handoff only when the same verified desktop executable is running.
+- Batch JavaScript syntax parsing and use one isolated fixture registration worker instead of starting Node for every chunk. Adapt fixture interop and minified exports to React 19.3.1.
+- Validate Windows package `26.1212.2500.0`, internal build `26.1212.21740`, with 869 native checks across 15 renderer variants.
+
 ## 0.3.2
 
 - Keep Persian commas, semicolons and question marks outside Latin text islands, preserving technical-name order across plain and formatted prose. Preserve Arabic numeric separators and logical source text.

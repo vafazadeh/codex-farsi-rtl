@@ -1,5 +1,5 @@
 {
-  "patchVersion": "0.3.2",
+  "patchVersion": "0.3.3",
   "appVersion": "26.1123.101703",
   "windowsPackageVersion": "26.1123.13983.0",
   "platform": "win32",
@@ -15,8 +15,8 @@
   "legacyFixtureOnly": true,
   "legacyFixtureExplanation": "appVersion/originalSHA256 describe retained pinned helper contracts, not the automatic installer policy.",
   "latestValidated": {
-    "appVersion": "26.1209.41427",
-    "windowsPackageVersion": "26.1209.5187.0",
-    "react": "19.2.8"
+    "appVersion": "26.1212.21740",
+    "windowsPackageVersion": "26.1212.2500.0",
+    "react": "19.3.1"
   }
 }
