@@ -11,10 +11,11 @@ try {
  function loader(mode,preferred={}){
   const registry={},cache={},files=new Set();let stubs={};
   function file(path){if(files.has(path))return;files.add(path);const xhr=new XMLHttpRequest();xhr.open('GET','/'+mode+'/'+path,false);xhr.send();if(xhr.status!==200)throw Error('Fixture asset unavailable: '+path);for(const[id,source]of Object.entries(JSON.parse(xhr.responseText))){try{registry[id]=new Function(source.startsWith('function')?'return ('+source+');':'return Object.values({'+source+'})[0];')()}catch(error){throw Error(path+' module '+id+': '+error)}}}
-  function req(id){if(Object.hasOwn(stubs,id))return stubs[id];if(cache[id])return cache[id].exports;if(preferred[id])file(preferred[id]);if(!registry[id])for(const path of meta.moduleIndex[id]||[]){file(path);if(registry[id])break;}if(!registry[id])throw Error('Missing fixture dependency '+id);const m={exports:{}};cache[id]=m;registry[id](m,m.exports,req);return m.exports;}
+  function req(id){if(Object.hasOwn(stubs,id))return stubs[id];if(cache[id])return cache[id].exports;if(preferred[id])file(preferred[id]);if(!registry[id])for(const path of meta.moduleIndex[id]||[]){file(path);if(registry[id])break;}if(!registry[id])throw Error('Missing fixture dependency '+id);const m={exports:{},id,loaded:false};cache[id]=m;try{registry[id](m,m.exports,req);m.loaded=true;}catch(error){throw Error(id+' → '+error.message,{cause:error})}return m.exports;}
   req.d=(target,getters={},values={})=>{for(const[name,get]of Object.entries(getters))if(!Object.hasOwn(target,name))Object.defineProperty(target,name,{enumerable:true,get});for(const[name,value]of Object.entries(values))if(!Object.hasOwn(target,name))Object.defineProperty(target,name,{enumerable:true,value});};
   req.o=(o,k)=>Object.hasOwn(o,k);req.n=m=>{const f=m?.__esModule?()=>m.default:()=>m;req.d(f,{a:f});return f};req.r=o=>Object.defineProperty(o,'__esModule',{value:true});req.g=globalThis;req.j='348410';req.e=()=>Promise.reject(Error('Application lazy imports are excluded'));
   req.t=(value,mode)=>{if(mode&1)value=req(value);if(mode&8)return value;if(value&&typeof value==='object'&&((mode&4&&value.__esModule)||(mode&16&&typeof value.then==='function')))return value;const ns=Object.create(null),defs={default:()=>value};req.r(ns);if(mode&2&&value!=null&&['object','function'].includes(typeof value))for(const key of Object.getOwnPropertyNames(value))if(key!=='default'&&key!=='__esModule')defs[key]=()=>value[key];req.d(ns,defs);return ns;};
+  req.nmd=module=>{module.paths=[];module.children??=[];return module;};
   return{req,setStubs:value=>Object.assign(stubs,value)};
  }
  const base=loader('original'),reactId=meta.native.find(x=>x.id==='JcEh').reactId,jsxId=meta.native.find(x=>x.id==='JcEh').jsxId;
@@ -31,7 +32,21 @@ try {
   NXhR:{S:props=>React.createElement('input',{type:'checkbox',checked:props.checked,readOnly:true})},rn0J:{C:()=>null},
   sDfK:{A:{}},lVCP:{s:(...refs)=>node=>refs.forEach(ref=>typeof ref==='function'?ref(node):ref&&(ref.current=node))}
  };
- function markdown(mode,record){const l=loader(mode,{JcEh:record.asset});l.setStubs(basic);const table=props=>{const components=l.req('rCiO');return React.createElement(components.jh??components.j,props)};l.setStubs({BX5f:{i:table},D2CQ:{i:table}});const lexical=l.req('lsky'),marked=Object.values(lexical).find(value=>typeof value==='function'&&typeof value.lexer==='function'),lexer=marked?.lexer??lexical.lu,renderer=l.req('JcEh')[record.rendererExport];if(typeof lexer!=='function')throw Error('Bundled Markdown lexer API changed');const components={...l.req('NvEJ').K({allowWideBlocks:false,direction:'auto',mediaComponent:()=>null}),a:'a',code:'code'};return source=>renderer(lexer(source,{gfm:true}),{components,directives:{},allowBasicHtml:false,animateMarkdown:false,isUserMessage:false});}
+ const role=id=>meta.native.find(record=>record.id===id)?.moduleId??id;
+ function markdown(mode,record){
+  const id=record.moduleId??record.id;
+  const l=loader(mode,{[id]:record.asset});l.setStubs(basic);
+  const table=props=>{const components=l.req(role('rCiO'));return React.createElement(components.jh??components.j,props)};
+  l.setStubs({BX5f:{i:table},D2CQ:{i:table},uddD:{i:table},
+   M7dw:{l:()=>false},lBgX:{A:()=>null},wzy9:{C:x=>x},mcMF:{a:x=>x,e:x=>x},nWMG:{s:()=>null,E:()=>null},wjVs:{_:basic.Bbed._}});
+  const lexical=l.req(meta.moduleIndex.kQZz?'kQZz':'lsky');
+  const marked=Object.values(lexical).find(value=>typeof value==='function'&&typeof value.lexer==='function');
+  const lexer=marked?.lexer??lexical.lu,renderer=l.req(id)[record.rendererExport];
+  if(typeof lexer!=='function')throw Error('Bundled Markdown lexer API changed');
+  const components={...l.req(role('NvEJ')).K({allowWideBlocks:false,direction:'auto',mediaComponent:()=>null}),a:'a',code:'code'};
+  const finishedProse=new WeakMap();
+  return source=>renderer(lexer(source,{gfm:true}),{components,directives:{},allowBasicHtml:false,animateMarkdown:false,isUserMessage:false,finishedProse});
+ }
  const samples=[
   'ZIP بدون خطا استخراج شده. **Bash فعلاً مسیر دستور `codex` را نمی‌شناسد.** از نسخهٔ همراه برنامه استفاده می‌کنیم.',
   '# تنظیم VS Code\n\nاین مقدار API برابر 12 GB است و x = -2 + 3 صحیح است.\n\nEnglish paragraph with API.',
@@ -52,6 +67,52 @@ try {
   }
  }
  assert('Native token hook executed',__codexFarsiRtl.stats.tokenCalls>0);
+ progress('streaming a mixed Markdown table');
+ const tableSource=[
+  'فرقشان در **محدودهٔ دسترسی** است. '+String.fromCharCode(96)+'Member'+String.fromCharCode(96)+' نقشِ سازمانی است.',
+  '',
+  '| نوع دعوت'+' '.repeat(64)+' | بعد از پذیرش چه اتفاقی می‌افتد؟'+' '.repeat(207)+' |',
+  '| '+'-'.repeat(71)+' | '+'-'.repeat(234)+' |',
+  '| دعوت از **سازمان** و '+String.fromCharCode(96)+'Team → People'+String.fromCharCode(96)+' | دسترسی به **مجوز پایهٔ سازمان** و تیم‌ها بستگی دارد. اگر مجوز پایه '+String.fromCharCode(96)+'Read'+String.fromCharCode(96)+' باشد، مخزن‌های خصوصی دیگر هم دیده می‌شوند. |',
+  '| دعوت مستقیم از **مخزن** با نقش '+String.fromCharCode(96)+'Read'+String.fromCharCode(96)+' | کاربر می‌تواند Clone و Pull کند. مخزن‌های آینده جدا هستند. |',
+  '',
+  '**مخزن‌های خصوصی جدا هستند.**'
+ ].join('\n');
+ const renderTable=markdown('patched',records[0]), renderOriginalTable=markdown('original',records[0]);
+ let frames=0;
+ for(let split=100;split<tableSource.length;split+=37){
+  await render('after',renderTable(tableSource.slice(0,split)));frames++;
+ }
+ await render('before',renderOriginalTable(tableSource));
+ await render('after',renderTable(tableSource));
+ const table=document.querySelector('#after table');
+ assert('Streaming produced the complete three-row table',frames>15&&table?.rows.length===3&&table.rows[0].cells.length===2);
+ assert('Mixed table text survives incremental rendering',document.getElementById('after').textContent===document.getElementById('before').textContent);
+ assert('Mixed table header is RTL',getComputedStyle(table.rows[0].cells[0]).direction==='rtl');
+ const preview=document.createElement('div');preview.dataset.markdownFilePreview='';
+ preview.innerHTML='<h2>API برای تیم</h2><p>برای خواندن از Read استفاده کن.</p><pre><code>let name = "نمونه";</code></pre>';
+ document.body.appendChild(preview);
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ assert('Read-only Markdown preview recognizes Persian blocks',getComputedStyle(preview.querySelector('h2')).direction==='rtl'&&getComputedStyle(preview.querySelector('p')).direction==='rtl');
+ assert('Read-only Markdown preview preserves code direction',getComputedStyle(preview.querySelector('code')).direction==='ltr');
+ preview.remove();
+ const cmLoader=loader('original'),cm=cmLoader.req('mRGf');
+ const State=Object.values(cmLoader.req('m8z8')).find(x=>typeof x?.create==='function'&&typeof x.prototype?.facet==='function');
+ const fakeNode={name:'Document',parent:null};
+ const fakeCode={name:'FencedCode',parent:fakeNode};
+ const md='API برای نمونه\nEnglish only\n\n'+String.fromCharCode(96).repeat(3)+'js\n// نمونه فارسی در کد\n'+String.fromCharCode(96).repeat(3);
+ const tree={resolveInner:pos=>pos>=md.indexOf('//')?fakeCode:fakeNode};
+ const editorHost=document.createElement('div');document.body.appendChild(editorHost);
+ const cmView=new cm.L({state:State.create({doc:md,extensions:__codexFarsiRtl.markdownEditor(cm.L,cm.Z,cm.N,()=>tree)}),parent:editorHost});
+ await settle();
+ const lines=editorHost.querySelectorAll('.cm-line');
+ assert('Real Markdown editor lays out Persian and English per line',getComputedStyle(lines[0]).direction==='rtl'&&getComputedStyle(lines[1]).direction==='ltr');
+ assert('CodeMirror interprets the same RTL line for cursor movement',cmView.textDirectionAt(0)!==cmView.textDirectionAt(cmView.state.doc.line(2).from));
+ assert('Markdown editor leaves code and source text intact',getComputedStyle(lines[4]).direction==='ltr'&&cmView.state.doc.toString()===md);
+ cmView.dispatch({changes:{from:0,to:cmView.state.doc.line(1).to,insert:'English API'}});
+ await settle();
+ assert('Markdown editor updates direction after an edit',getComputedStyle(editorHost.querySelector('.cm-line')).direction==='ltr');
+ cmView.destroy();editorHost.remove();
  progress('punctuation geometry matrix');
  const sentence='اصلاحش کردم. برای کالای بورس، QtyLUT و Gross هر دو از یک بازهٔ بازپخش و با احتساب مگاب می‌آیند.';
  const probes=[];

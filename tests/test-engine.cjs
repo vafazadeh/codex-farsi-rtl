@@ -122,6 +122,13 @@ test('Arabic numeric separators stay with their number',()=>{
  const value='مقدار ۱۲٬۳۴۵٫۶۷ است.',out=rtl.hast(root(e('p',[value])));
  assert.equal(rtl.text(out),value);assert(bdis(out).some(n=>rtl.text(n)==='۱۲٬۳۴۵٫۶۷'));
 });
+test('Long delimiter tails in a Markdown table cell preserve text and finish promptly',()=>{
+ const value='مقدار '+ '('.repeat(20000)+'API'+')'.repeat(40000)+' معتبر است.';
+ const started=performance.now();
+ const cell=rtl.hast(e('td',[value]));
+ assert.equal(rtl.text(cell),value);
+ assert(performance.now()-started<1200,'table cell exceeded the render budget');
+});
 test('حفظ متن در ۱۰۰۰ ترکیب تولیدشده',()=>{
  const tokens=['سلام','API','(',')','[',']','12 GB','-23.5',' x = 2 + 3 ','👩🏽‍💻','می‌شود','\n','،','\\alpha','https://a.test/q?a=1'];
  let seed=12573;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.4
+
+- Add per-line direction to Markdown file previews, including the editable CodeMirror preview. Keep fenced code left to right and use the editor's bidi support for cursor movement.
+- Avoid repeated delimiter scans in long table cells and skip redundant preview traversal. Test incremental rendering of a mixed Persian and English table.
+- Support the renderer and diagram mount in Codex package 26.1218.6710.0.
+
 ## 0.3.3
 
 - Support direct/member/local HAST converter calls and hoisted token-renderer declarations used by the December Codex update, while retaining structural and integrity checks.

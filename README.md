@@ -9,6 +9,8 @@ A community patch for mixed Persian and English text in the Codex desktop app on
 
 ## Features
 
+- Right-to-left prose in read-only and editable Markdown file previews, with per-line direction and fenced code kept left to right.
+
 - Paragraph direction and isolated English phrases in Persian prose.
 - Persian commas, semicolons and question marks between technical names, including formatted text.
 - Code, MathML, tables and Mermaid labels with preserved logical text.
@@ -23,7 +25,7 @@ A community patch for mixed Persian and English text in the Codex desktop app on
 - A private folder inside your Windows user profile and space for full app copies.
 - Git for clone/pull installation. Administrator access is not required.
 
-The latest locally validated Codex package is `26.1212.2500.0` (internal build `26.1212.21740`, React `19.3.1`). Unknown future layouts are rejected; support for every future version is not guaranteed.
+The latest locally validated Codex package is `26.1218.6710.0` (internal build `26.1218.51550`, React `19.3.1`). Unknown future layouts are rejected; support for every future version is not guaranteed.
 
 ## Installation
 

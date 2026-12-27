@@ -32,6 +32,15 @@ class Discovery(unittest.TestCase):
     def test_renderer_export_supports_dollar_named_function(self):
         r=self.record();r['source']=r['source'].replace('lX:()=>Q','lX:()=>$').replace('function Q()','function $()')
         _,meta=a.native_module(r,b'REA1');self.assertEqual(meta['rendererExport'],'lX')
+    def test_file_direction_extension_only_runs_for_markdown(self):
+        source='function(e,t,n){let c=n("mRGf"),l=n("grsw");const marker="cm-markdown-list-marker";return ["markdown"===r?c.q.of(t$):[],c.L.lineWrapping]}'
+        record={'args':['e','t','n'],'source':source}
+        patched=a.patch_markdown_editor(record)
+        addition=b'"markdown"===r?(globalThis.__codexFarsiRtl?.markdownEditor(c.L,c.Z,c.N,l.N)??[]):[],'
+        self.assertIn(addition,patched)
+        self.assertEqual(patched.replace(addition,b''),source.encode())
+        record['source']=source.replace('c.q.of(t$)','d.q.of(t$)')
+        with self.assertRaisesRegex(ValueError,'editor extension contract'):a.patch_markdown_editor(record)
     def test_missing_table_contract_refused(self):
         r=self.record();r['source']=r['source'].replace('case"table":','')
         with self.assertRaisesRegex(ValueError,'contract changed'):a.native_module(r,b'REA1')

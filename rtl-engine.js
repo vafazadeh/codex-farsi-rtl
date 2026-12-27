@@ -1,7 +1,7 @@
-/* Codex Farsi RTL 0.3.3 — local presentation only, no network or storage. */
+/* Codex Farsi RTL 0.3.4 — local presentation only, no network or storage. */
 (function (host) {
   'use strict';
-  const VERSION = '0.3.3';
+  const VERSION = '0.3.4';
   if(host.__codexFarsiRtl?.version===VERSION) return;
   const stats={hastCalls:0,propsCalls:0,tokenCalls:0};
   const RTL_LETTER = /(?=\p{Letter})[\p{Script=Arabic}\p{Script=Hebrew}]/u;
@@ -148,41 +148,42 @@
           group.unshift(textNode(prefix));
         }
       }
-      let suffix='';
       const closers={')':'(',']':'[','}':'{','»':'«','”':'“','’':'‘'};
-      // A closing delimiter may live in the text node following a formatted
-      // token: "(" + <strong>API</strong> + ")". Pull only matched delimiters
-      // into the same isolate, leaving punctuation from the prose outside.
+      // Scan a delimiter run once. Large streamed cells can contain long
+      // unmatched tails, so repeatedly rebuilding the group is expensive.
+      const tail=group[group.length-1];
+      const tailValue=tail?.type==='text'?tail.value:'';
       const following=atoms[last+1];
-      if(following?.kind==='neutral' && following.node.type==='text') {
-        let remainder=following.node.value,consumed='';
-        while(remainder) {
-          const match=/^[ \t]*([)\]}»”’"])/u.exec(remainder);
-          if(!match) break;
-          const all=group.map(n=>text(n)).join('')+consumed;
-          const c=match[1],count=needle=>[...all].filter(x=>x===needle).length;
-          if((closers[c] && count(closers[c])>count(c)) || (c==='"' && count(c)%2===1)) {
-            consumed+=match[0];remainder=remainder.slice(match[0].length);
-          } else break;
+      const nextValue=following?.kind==='neutral'&&following.node.type==='text'?following.node.value:'';
+      let suffix='';
+      if(/^[ \t]*[)\]}»”’"]/.test(nextValue)||/[)\]}»”’"]$/.test(tailValue)) {
+        const counts=new Map();
+        const count=c=>counts.get(c)||0;
+        const update=(c,delta)=>counts.set(c,count(c)+delta);
+        for(const node of group)for(const c of text(node))if(c in closers||'([{«“‘"'.includes(c))update(c,1);
+        const closes=(c)=>c==='"'?count(c)%2===1:count(closers[c])>count(c);
+        const tokens=/[ \t]*([)\]}»”’"])/uy;
+        let consumed=0,match;
+        while((match=tokens.exec(nextValue))&&closes(match[1])) {
+          consumed=tokens.lastIndex;
+          update(match[1],1);
         }
         if(consumed) {
-          group.push(textNode(consumed));
-          atoms[last+1]={kind:'neutral',node:textNode(remainder)};
-        }
-      }
-      const tail=group[group.length-1];
-      if(tail?.type==='text') {
-        let value=tail.value;
-        while(value) {
-          const c=value[value.length-1];
-          const all=group.slice(0,-1).map(n=>text(n)).join('')+value;
-          const count=needle=>[...all].filter(x=>x===needle).length;
-          if((closers[c] && count(c)>count(closers[c])) || (c==='"' && count(c)%2===1)) {
-            suffix=c+suffix;value=value.slice(0,-1);
-          } else break;
-        }
-        if(value!==tail.value) {
-          if(value) group[group.length-1]=textNode(value); else group.pop();
+          group.push(textNode(nextValue.slice(0,consumed)));
+          atoms[last+1]={kind:'neutral',node:textNode(nextValue.slice(consumed))};
+        } else {
+          let end=tailValue.length;
+          while(end>0) {
+            const c=tailValue[end-1];
+            if(!(c==='"'?count(c)%2===1:c in closers&&count(c)>count(closers[c]))) break;
+            update(c,-1);
+            end--;
+          }
+          if(end<tailValue.length) {
+            suffix=tailValue.slice(end);
+            if(end) group[group.length-1]=textNode(tailValue.slice(0,end));
+            else group.pop();
+          }
         }
       }
       // Keep the entire opposite-direction phrase together across <strong>,
@@ -200,26 +201,25 @@
     if(protectedNode(node)) {
       return {...node,properties:{...styled(node.properties,'unicode-bidi:isolate;'),dir:'ltr','data-codex-fa-code':''}};
     }
-    const value=text(node,true);
-    const base=explicitDirection(node.properties || {}) || direction(value || text(node));
     if(node.tagName==='table') {
       // Mirror columns only for a majority-RTL header. Numeric/English tables
       // retain their original column order. DOM/source order never changes.
-      const rows=[];
-      function collect(n) { if(n.tagName==='tr') rows.push(n); else (n.children||[]).forEach(collect); }
-      collect(node);
-      const cells=(rows[0]?.children || []).filter(n=>['td','th'].includes(n.tagName));
+      const section=node.children.find(n=>n.tagName==='thead'||n.tagName==='tbody');
+      const row=(section?.children||node.children).find(n=>n.tagName==='tr');
+      const cells=(row?.children || []).filter(n=>['td','th'].includes(n.tagName));
       const rtl=cells.filter(n=>direction(text(n,true))==='rtl').length;
       const dir=cells.length && rtl>cells.length/2 ? 'rtl' : 'ltr';
       return {...node,properties:{...node.properties,dir,'data-codex-fa-table':''},children:node.children.map(n=>visit(n,dir))};
     }
     if(BLOCKS.has(node.tagName)) {
+      const base=explicitDirection(node.properties || {}) || direction(text(node,true) || text(node));
       const p=styled(node.properties,'unicode-bidi:isolate;');
       if(!p.align && !/text-align\s*:/.test(p.style)) p.style+='text-align:start;';
       p.dir=base; p['data-codex-fa-block']='';
       return {...node,properties:p,children:inlineChildren(node.children,base)};
     }
     if(['ul','ol'].includes(node.tagName)) {
+      const base=explicitDirection(node.properties || {}) || direction(text(node,true) || text(node));
       return {...node,properties:{...node.properties,dir:base,'data-codex-fa-list':''},children:node.children.map(n=>visit(n,base))};
     }
     if(INLINE.has(node.tagName)) {
@@ -321,6 +321,7 @@
             if(depth>64 || !value) return;
             if(Array.isArray(value)){value.forEach(v=>collect(v,depth+1));return;}
             if(!React.isValidElement(value))return;
+            if(['tbody','tfoot'].includes(semantic(value)))return;
             if(value.type==='th' || /^header-\d+$/.test(String(value.key??'').replace(/^.*\$/,'')))headers.push(readOnlyText(value.props.children));
             else collect(value.props.children,depth+1);
           }
@@ -360,7 +361,35 @@
     if(typeof value.type!=='string') return value;
     return React.cloneElement(value,elementProps(tag,value.props,React));
   }
-  const api=Object.freeze({version:VERSION,hast,direction,reactText,text,segment,elementProps,jsxRuntime,tokenElement,stats});
+  function markdownEditor(EditorView, ViewPlugin, Decoration, syntaxTree) {
+    function decorate(view) {
+      const tree=syntaxTree(view.state);
+      const lines=[];
+      let previous=-1;
+      for(const {from,to} of view.visibleRanges) {
+        for(let line=view.state.doc.lineAt(from);line.from<=to;) {
+          if(line.from>previous) {
+            previous=line.from;
+            let node=tree.resolveInner(line.from,1);
+            while(node&&!['FencedCode','CodeBlock','HTMLBlock'].includes(node.name))node=node.parent;
+            if(!node&&direction(line.text)==='rtl')
+              lines.push(Decoration.line({attributes:{dir:'rtl','data-codex-fa-editor-line':''}}).range(line.from));
+          }
+          if(line.to>=to)break;
+          line=view.state.doc.lineAt(line.to+1);
+        }
+      }
+      return Decoration.set(lines);
+    }
+    return [EditorView.perLineTextDirection.of(true),ViewPlugin.fromClass(class {
+      constructor(view){this.decorations=decorate(view);}
+      update(update) {
+        if(update.docChanged||update.viewportChanged||syntaxTree(update.startState)!==syntaxTree(update.state))
+          this.decorations=decorate(update.view);
+      }
+    },{decorations:plugin=>plugin.decorations})];
+  }
+  const api=Object.freeze({version:VERSION,hast,direction,reactText,text,segment,elementProps,jsxRuntime,tokenElement,markdownEditor,stats});
   host.__codexFarsiRtl=api;
   if(typeof module!=='undefined' && module.exports) module.exports=api;
 })(globalThis);
